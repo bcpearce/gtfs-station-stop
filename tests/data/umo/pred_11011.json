@@ -1,0 +1,136 @@
+{
+    "copyright": "All data copyright Portland Streetcar 2026.",
+    "predictions": [
+        {
+            "routeTag": "193",
+            "stopTag": "11011",
+            "routeTitle": "NS",
+            "agencyTitle": "Portland Streetcar",
+            "stopTitle": "SW Park & Market",
+            "direction": {
+                "prediction": [
+                    {
+                        "seconds": "285",
+                        "tripTag": "341",
+                        "minutes": "4",
+                        "isDeparture": "false",
+                        "block": "79",
+                        "dirTag": "193_1_var6",
+                        "epochTime": "1791241803887",
+                        "vehicle": "021"
+                    },
+                    {
+                        "seconds": "817",
+                        "tripTag": "342",
+                        "minutes": "13",
+                        "isDeparture": "false",
+                        "block": "74",
+                        "dirTag": "193_1_var6",
+                        "epochTime": "1791242335789",
+                        "vehicle": "025"
+                    },
+                    {
+                        "affectedByLayover": "true",
+                        "seconds": "1798",
+                        "tripTag": "343",
+                        "minutes": "29",
+                        "isDeparture": "false",
+                        "block": "75",
+                        "dirTag": "193_1_var6",
+                        "epochTime": "1791243316232",
+                        "vehicle": "026"
+                    },
+                    {
+                        "affectedByLayover": "true",
+                        "seconds": "2698",
+                        "tripTag": "344",
+                        "minutes": "44",
+                        "isDeparture": "false",
+                        "block": "76",
+                        "dirTag": "193_1_var6",
+                        "epochTime": "1791244216232",
+                        "vehicle": "001"
+                    },
+                    {
+                        "affectedByLayover": "true",
+                        "seconds": "3598",
+                        "tripTag": "345",
+                        "minutes": "59",
+                        "isDeparture": "false",
+                        "block": "77",
+                        "dirTag": "193_1_var6",
+                        "epochTime": "1791245116232",
+                        "vehicle": "005"
+                    }
+                ],
+                "title": "NS Line to South Waterfront"
+            }
+        },
+        {
+            "routeTag": "195",
+            "stopTag": "11011",
+            "routeTitle": "B",
+            "agencyTitle": "Portland Streetcar",
+            "stopTitle": "SW Park & Market",
+            "direction": {
+                "prediction": [
+                    {
+                        "seconds": "159",
+                        "tripTag": "1078",
+                        "minutes": "2",
+                        "isDeparture": "false",
+                        "block": "56",
+                        "dirTag": "195_0_var5",
+                        "epochTime": "1791241677184",
+                        "vehicle": "023"
+                    },
+                    {
+                        "affectedByLayover": "true",
+                        "seconds": "1014",
+                        "tripTag": "1079",
+                        "minutes": "16",
+                        "isDeparture": "false",
+                        "block": "57",
+                        "dirTag": "195_0_var5",
+                        "epochTime": "1791242532365",
+                        "vehicle": "004"
+                    },
+                    {
+                        "affectedByLayover": "true",
+                        "seconds": "2154",
+                        "tripTag": "1080",
+                        "minutes": "35",
+                        "isDeparture": "false",
+                        "block": "58",
+                        "dirTag": "195_0_var5",
+                        "epochTime": "1791243672365",
+                        "vehicle": "022"
+                    },
+                    {
+                        "affectedByLayover": "true",
+                        "seconds": "3414",
+                        "tripTag": "1081",
+                        "minutes": "56",
+                        "isDeparture": "false",
+                        "block": "56",
+                        "dirTag": "195_0_var5",
+                        "epochTime": "1791244932365",
+                        "vehicle": "023"
+                    },
+                    {
+                        "affectedByLayover": "true",
+                        "seconds": "4614",
+                        "tripTag": "1082",
+                        "minutes": "76",
+                        "isDeparture": "false",
+                        "block": "57",
+                        "dirTag": "195_0_var5",
+                        "epochTime": "1791246132365",
+                        "vehicle": "004"
+                    }
+                ],
+                "title": "B Loop to Lloyd via OMSI"
+            }
+        }
+    ]
+}

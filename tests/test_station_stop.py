@@ -38,6 +38,8 @@ def test_update_feed(feed_subject: FeedSubject):
     assert "Y" in arrival_routes
     for arrival in ss.arrivals:
         assert arrival.destination == "103N"
+        # GTFS Realtime has no headsign, so a feed cannot name a destination
+        assert arrival.destination_name is None
 
 
 @freeze_time(datetime.datetime.now())

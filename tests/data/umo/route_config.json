@@ -1,0 +1,538 @@
+{
+  "copyright": "All data copyright Portland Streetcar 2026.",
+  "route": [
+    {
+      "tag": "193",
+      "title": "NS",
+      "stop": [
+        {
+          "tag": "12881",
+          "title": "S Lowell & Bond",
+          "stopId": "12881"
+        },
+        {
+          "tag": "12882",
+          "title": "S Bond & Lane",
+          "stopId": "12882"
+        },
+        {
+          "tag": "12883",
+          "title": "OHSU Plaza",
+          "stopId": "12883"
+        },
+        {
+          "tag": "13602",
+          "title": "S Moody & Meade North",
+          "stopId": "13602"
+        },
+        {
+          "tag": "12379",
+          "title": "S River Pkwy & Moody",
+          "stopId": "12379"
+        },
+        {
+          "tag": "12380",
+          "title": "SW Harrison Street",
+          "stopId": "12380"
+        },
+        {
+          "tag": "12382",
+          "title": "SW 3rd & Harrison",
+          "stopId": "12382"
+        },
+        {
+          "tag": "10764",
+          "title": "PSU Urban Center",
+          "stopId": "10764"
+        },
+        {
+          "tag": "10766",
+          "title": "SW Park & Mill",
+          "stopId": "10766"
+        },
+        {
+          "tag": "10765",
+          "title": "SW 10th & Clay",
+          "stopId": "10765"
+        },
+        {
+          "tag": "6493",
+          "title": "Art Museum",
+          "stopId": "6493"
+        },
+        {
+          "tag": "10767",
+          "title": "Central Library",
+          "stopId": "10767"
+        },
+        {
+          "tag": "10768",
+          "title": "SW 10th & Alder",
+          "stopId": "10768"
+        },
+        {
+          "tag": "10770",
+          "title": "NW 10th & Couch",
+          "stopId": "10770"
+        },
+        {
+          "tag": "10772",
+          "title": "NW 10th & Glisan",
+          "stopId": "10772"
+        },
+        {
+          "tag": "10773",
+          "title": "NW 10th & Johnson",
+          "stopId": "10773"
+        },
+        {
+          "tag": "13604",
+          "title": "NW 10th & Northrup",
+          "stopId": "13604"
+        },
+        {
+          "tag": "12796",
+          "title": "NW 12th & Northrup",
+          "stopId": "12796"
+        },
+        {
+          "tag": "10775",
+          "title": "NW 14th & Northrup",
+          "stopId": "10775"
+        },
+        {
+          "tag": "10776",
+          "title": "NW 18th & Northrup",
+          "stopId": "10776"
+        },
+        {
+          "tag": "10777",
+          "title": "NW 21st & Northrup",
+          "stopId": "10777"
+        },
+        {
+          "tag": "10778",
+          "title": "NW 22nd & Northrup",
+          "stopId": "10778"
+        },
+        {
+          "tag": "8989",
+          "title": "NW 23rd & Marshall",
+          "stopId": "8989"
+        },
+        {
+          "tag": "10752",
+          "title": "NW 13th & Lovejoy",
+          "stopId": "10752"
+        },
+        {
+          "tag": "10753",
+          "title": "NW 11th & Johnson",
+          "stopId": "10753"
+        },
+        {
+          "tag": "3596",
+          "title": "NW 22nd & Lovejoy",
+          "stopId": "3596"
+        },
+        {
+          "tag": "3595",
+          "title": "NW 21st & Lovejoy",
+          "stopId": "3595"
+        },
+        {
+          "tag": "10751",
+          "title": "NW 18th & Lovejoy",
+          "stopId": "10751"
+        },
+        {
+          "tag": "10754",
+          "title": "NW 11th & Glisan",
+          "stopId": "10754"
+        },
+        {
+          "tag": "10756",
+          "title": "NW 11th & Couch",
+          "stopId": "10756"
+        },
+        {
+          "tag": "9600",
+          "title": "SW 11th & Alder",
+          "stopId": "9600"
+        },
+        {
+          "tag": "9633",
+          "title": "SW 11th & Taylor",
+          "stopId": "9633"
+        },
+        {
+          "tag": "10759",
+          "title": "SW 11th & Jefferson",
+          "stopId": "10759"
+        },
+        {
+          "tag": "10760",
+          "title": "SW 11th & Clay",
+          "stopId": "10760"
+        },
+        {
+          "tag": "11011",
+          "title": "SW Park & Market",
+          "stopId": "11011"
+        },
+        {
+          "tag": "10762",
+          "title": "SW 5th & Market",
+          "stopId": "10762"
+        },
+        {
+          "tag": "10763",
+          "title": "SW 5th & Montgomery",
+          "stopId": "10763"
+        },
+        {
+          "tag": "12375",
+          "title": "SW 3rd & Harrison",
+          "stopId": "12375"
+        },
+        {
+          "tag": "12377",
+          "title": "SW Harrison Street",
+          "stopId": "12377"
+        },
+        {
+          "tag": "12378",
+          "title": "S River Pkwy & Moody",
+          "stopId": "12378"
+        },
+        {
+          "tag": "13601",
+          "title": "S Moody & Meade South",
+          "stopId": "13601"
+        },
+        {
+          "tag": "12760",
+          "title": "S Moody & Gibbs",
+          "stopId": "12760"
+        },
+        {
+          "tag": "12880",
+          "title": "S Moody & Gaines",
+          "stopId": "12880"
+        }
+      ]
+    },
+    {
+      "tag": "194",
+      "title": "A",
+      "stop": [
+        {
+          "tag": "10752",
+          "title": "NW 13th & Lovejoy",
+          "stopId": "10752"
+        },
+        {
+          "tag": "13606",
+          "title": "NW 9th & Lovejoy",
+          "stopId": "13606"
+        },
+        {
+          "tag": "13607",
+          "title": "N Weidler & Ross",
+          "stopId": "13607"
+        },
+        {
+          "tag": "13608",
+          "title": "NE Weidler & 2nd (Streetcar)",
+          "stopId": "13608"
+        },
+        {
+          "tag": "13609",
+          "title": "NE Weidler & Grand",
+          "stopId": "13609"
+        },
+        {
+          "tag": "13610",
+          "title": "NE 7th & Halsey",
+          "stopId": "13610"
+        },
+        {
+          "tag": "13611",
+          "title": "NE 7th & Holladay",
+          "stopId": "13611"
+        },
+        {
+          "tag": "13612",
+          "title": "NE Oregon & Grand",
+          "stopId": "13612"
+        },
+        {
+          "tag": "5912",
+          "title": "NE M L King & Hoyt",
+          "stopId": "5912"
+        },
+        {
+          "tag": "5901",
+          "title": "NE M L King & E Burnside",
+          "stopId": "5901"
+        },
+        {
+          "tag": "13613",
+          "title": "SE M L King & Stark",
+          "stopId": "13613"
+        },
+        {
+          "tag": "13584",
+          "title": "SE M L King & Morrison",
+          "stopId": "13584"
+        },
+        {
+          "tag": "13585",
+          "title": "SE M L King & Taylor",
+          "stopId": "13585"
+        },
+        {
+          "tag": "13614",
+          "title": "SE M L King & Hawthorne",
+          "stopId": "13614"
+        },
+        {
+          "tag": "5933",
+          "title": "SE M L King & Mill",
+          "stopId": "5933"
+        },
+        {
+          "tag": "13709",
+          "title": "SE Water/OMSI (Streetcar)",
+          "stopId": "13709"
+        },
+        {
+          "tag": "10764",
+          "title": "PSU Urban Center",
+          "stopId": "10764"
+        },
+        {
+          "tag": "10766",
+          "title": "SW Park & Mill",
+          "stopId": "10766"
+        },
+        {
+          "tag": "10765",
+          "title": "SW 10th & Clay",
+          "stopId": "10765"
+        },
+        {
+          "tag": "6493",
+          "title": "Art Museum",
+          "stopId": "6493"
+        },
+        {
+          "tag": "10767",
+          "title": "Central Library",
+          "stopId": "10767"
+        },
+        {
+          "tag": "10768",
+          "title": "SW 10th & Alder",
+          "stopId": "10768"
+        },
+        {
+          "tag": "10770",
+          "title": "NW 10th & Couch",
+          "stopId": "10770"
+        },
+        {
+          "tag": "10772",
+          "title": "NW 10th & Glisan",
+          "stopId": "10772"
+        },
+        {
+          "tag": "10773",
+          "title": "NW 10th & Johnson",
+          "stopId": "10773"
+        },
+        {
+          "tag": "13602",
+          "title": "S Moody & Meade North",
+          "stopId": "13602"
+        },
+        {
+          "tag": "12379",
+          "title": "S River Pkwy & Moody",
+          "stopId": "12379"
+        },
+        {
+          "tag": "12380",
+          "title": "SW Harrison Street",
+          "stopId": "12380"
+        },
+        {
+          "tag": "12382",
+          "title": "SW 3rd & Harrison",
+          "stopId": "12382"
+        }
+      ]
+    },
+    {
+      "tag": "195",
+      "title": "B",
+      "stop": [
+        {
+          "tag": "10753",
+          "title": "NW 11th & Johnson",
+          "stopId": "10753"
+        },
+        {
+          "tag": "10754",
+          "title": "NW 11th & Glisan",
+          "stopId": "10754"
+        },
+        {
+          "tag": "10756",
+          "title": "NW 11th & Couch",
+          "stopId": "10756"
+        },
+        {
+          "tag": "9600",
+          "title": "SW 11th & Alder",
+          "stopId": "9600"
+        },
+        {
+          "tag": "9633",
+          "title": "SW 11th & Taylor",
+          "stopId": "9633"
+        },
+        {
+          "tag": "10759",
+          "title": "SW 11th & Jefferson",
+          "stopId": "10759"
+        },
+        {
+          "tag": "10760",
+          "title": "SW 11th & Clay",
+          "stopId": "10760"
+        },
+        {
+          "tag": "11011",
+          "title": "SW Park & Market",
+          "stopId": "11011"
+        },
+        {
+          "tag": "10762",
+          "title": "SW 5th & Market",
+          "stopId": "10762"
+        },
+        {
+          "tag": "10763",
+          "title": "SW 5th & Montgomery",
+          "stopId": "10763"
+        },
+        {
+          "tag": "13615",
+          "title": "SE Water/OMSI (Streetcar)",
+          "stopId": "13615"
+        },
+        {
+          "tag": "2171",
+          "title": "SE Grand & Mill",
+          "stopId": "2171"
+        },
+        {
+          "tag": "13616",
+          "title": "SE Grand & Hawthorne",
+          "stopId": "13616"
+        },
+        {
+          "tag": "11483",
+          "title": "SE Grand & Taylor",
+          "stopId": "11483"
+        },
+        {
+          "tag": "11484",
+          "title": "SE Grand & Belmont",
+          "stopId": "11484"
+        },
+        {
+          "tag": "13597",
+          "title": "SE Grand & Stark",
+          "stopId": "13597"
+        },
+        {
+          "tag": "2167",
+          "title": "SE Grand & E Burnside",
+          "stopId": "2167"
+        },
+        {
+          "tag": "2169",
+          "title": "NE Grand & Hoyt",
+          "stopId": "2169"
+        },
+        {
+          "tag": "2175",
+          "title": "NE Grand & Holladay",
+          "stopId": "2175"
+        },
+        {
+          "tag": "9343",
+          "title": "NE Grand & Multnomah",
+          "stopId": "9343"
+        },
+        {
+          "tag": "13617",
+          "title": "NE Grand & Broadway",
+          "stopId": "13617"
+        },
+        {
+          "tag": "13618",
+          "title": "NE Broadway & 2nd (Streetcar)",
+          "stopId": "13618"
+        },
+        {
+          "tag": "13619",
+          "title": "NE Broadway & Ross (Streetcar)",
+          "stopId": "13619"
+        },
+        {
+          "tag": "13604",
+          "title": "NW 10th & Northrup",
+          "stopId": "13604"
+        },
+        {
+          "tag": "13620",
+          "title": "NW 11th & Marshall",
+          "stopId": "13620"
+        },
+        {
+          "tag": "12796",
+          "title": "NW 12th & Northrup",
+          "stopId": "12796"
+        },
+        {
+          "tag": "10775",
+          "title": "NW 14th & Northrup",
+          "stopId": "10775"
+        },
+        {
+          "tag": "12375",
+          "title": "SW 3rd & Harrison",
+          "stopId": "12375"
+        },
+        {
+          "tag": "12377",
+          "title": "SW Harrison Street",
+          "stopId": "12377"
+        },
+        {
+          "tag": "12378",
+          "title": "S River Pkwy & Moody",
+          "stopId": "12378"
+        },
+        {
+          "tag": "13601",
+          "title": "S Moody & Meade South",
+          "stopId": "13601"
+        }
+      ]
+    }
+  ]
+}

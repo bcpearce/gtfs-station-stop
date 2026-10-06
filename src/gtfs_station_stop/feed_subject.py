@@ -77,6 +77,14 @@ class FeedSubject:
         stop_time = self._stop_times_ds.get(trip_id, stop_time_update.stop_sequence)
         return stop_time.stop_id if stop_time is not None else None
 
+    def _destination_name(self, trip_update) -> str | None:
+        """
+        Get the name of a trip's destination, when the feed supplies one.
+        GTFS Realtime has no headsign field, so this is None unless a feed adapter
+        translates a feed that names its destinations.
+        """
+        return None
+
     @property
     def max_scheduled_arrivals(self) -> ScheduledArrivalLimit:
         """Maximum scheduled arrivals to include, globally or per stop."""
@@ -357,6 +365,7 @@ class FeedSubject:
                             else None,
                             current_station=current_station,
                             destination=destination,
+                            destination_name=self._destination_name(tu),
                             vehicle=vehicles.get(tu.trip.trip_id),
                             source=ArrivalSource.REALTIME,
                         )
