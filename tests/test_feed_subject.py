@@ -8,6 +8,7 @@ from google.transit import gtfs_realtime_pb2
 from gtfs_station_stop.arrival import Arrival, ArrivalSource
 from gtfs_station_stop.feed_subject import FeedSubject
 from gtfs_station_stop.station_stop import StationStop
+from gtfs_station_stop.stop_times import StopTimesDataset
 
 
 class MockSchedule:
@@ -258,3 +259,48 @@ def test_rate_limiting():
 
     fs.max_api_calls_per_second = None
     assert fs.delay_between_api_calls is None
+
+
+def test_stop_times_ds_defaults_to_none():
+    assert FeedSubject([]).stop_times_ds is None
+
+
+def test_stop_times_ds_can_be_injected_or_assigned(stop_times_dataset):
+    fs = FeedSubject([], stop_times_ds=stop_times_dataset)
+    assert fs.stop_times_ds is stop_times_dataset
+
+    fs = FeedSubject([])
+    fs.stop_times_ds = stop_times_dataset
+    assert fs.stop_times_ds is stop_times_dataset
+
+    fs.stop_times_ds = None
+    assert fs.stop_times_ds is None
+
+
+def test_resolve_stop_id_without_stop_times(mock_feed_subject):
+    """A stop known only by sequence cannot be resolved without static data."""
+    stu = gtfs_realtime_pb2.TripUpdate.StopTimeUpdate()
+    stu.stop_sequence = 1
+    assert mock_feed_subject._resolve_stop_id("STOP_TIME_TRIP", stu) is None
+
+    stu.stop_id = "101N"
+    assert mock_feed_subject._resolve_stop_id("STOP_TIME_TRIP", stu) == "101N"
+
+
+def test_resolve_stop_id_from_stop_sequence(mock_feed_subject, stop_times_dataset):
+    """A stop known only by sequence resolves through stop_times.txt."""
+    mock_feed_subject.stop_times_ds = stop_times_dataset
+
+    stu = gtfs_realtime_pb2.TripUpdate.StopTimeUpdate()
+    stu.stop_sequence = 2
+    assert mock_feed_subject._resolve_stop_id("STOP_TIME_TRIP", stu) == "102N"
+
+    # an explicit stop_id always wins over the sequence lookup
+    stu.stop_id = "104N"
+    assert mock_feed_subject._resolve_stop_id("STOP_TIME_TRIP", stu) == "104N"
+
+    stu = gtfs_realtime_pb2.TripUpdate.StopTimeUpdate()
+    stu.stop_sequence = 9
+    assert mock_feed_subject._resolve_stop_id("STOP_TIME_TRIP", stu) is None
+
+    assert isinstance(mock_feed_subject.stop_times_ds, StopTimesDataset)

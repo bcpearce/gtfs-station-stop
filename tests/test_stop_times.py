@@ -48,3 +48,69 @@ def test_stop_times_merged_with_realtime_arrival(feed_subject, stop_times_datase
     ]
 
     assert times == [8 * 60, 35 * 60]
+
+
+@freeze_time(datetime.datetime.fromtimestamp(5 * 60 * 60, tz=datetime.UTC))
+def test_stop_times_merged_with_realtime_departure(feed_subject, stop_times_dataset):
+    """A departure only update resolves against the scheduled departure time."""
+    arrival = Arrival(
+        route="A", trip="DEPARTURE_ONLY_TRIP", departure_delay=120, stop_sequence=1
+    )
+
+    station_stop = StationStop("102N", feed_subject)
+    station_stop.arrivals.append(arrival)
+
+    resolved = station_stop.get_time_to_arrivals(
+        time.time(), stop_times_dataset=stop_times_dataset
+    )[0]
+
+    # scheduled 05:40:00, 2 minutes late, 5 hours into the service day
+    assert resolved.departure_time == 42 * 60
+    assert resolved.time is None
+
+
+@freeze_time(datetime.datetime.fromtimestamp(15 * 60, tz=datetime.UTC))
+def test_stop_times_past_midnight(feed_subject, stop_times_dataset):
+    """
+    GTFS times may exceed 24 hours, a 24:30:00 stop time is 00:30:00 on the day
+    after the service day started.
+    """
+    arrival = Arrival(route="A", trip="OWL_TRIP", delay=60, stop_sequence=1)
+
+    station_stop = StationStop("103N", feed_subject)
+    station_stop.arrivals.append(arrival)
+
+    resolved = station_stop.get_time_to_arrivals(
+        time.time(), stop_times_dataset=stop_times_dataset
+    )[0]
+
+    # scheduled 24:30:00, 1 minute late, 15 minutes past midnight
+    assert resolved.time == 16 * 60
+
+
+def test_stop_times_unresolvable_delay_is_none(feed_subject, stop_times_dataset):
+    """An unknown trip or sequence yields no time rather than a nonsense one."""
+    station_stop = StationStop("101N", feed_subject)
+    station_stop.arrivals.extend(
+        [
+            Arrival(route="A", trip="NOT_A_TRIP", delay=60, stop_sequence=1),
+            Arrival(route="A", trip="STOP_TIME_TRIP", delay=60, stop_sequence=99),
+            Arrival(route="A", trip="STOP_TIME_TRIP", delay=60),
+        ]
+    )
+
+    resolved = station_stop.get_time_to_arrivals(
+        time.time(), stop_times_dataset=stop_times_dataset
+    )
+
+    assert [a.time for a in resolved] == [None, None, None]
+
+
+def test_stop_times_delay_without_dataset_is_none(feed_subject):
+    """Without static data a delay cannot be turned into a time."""
+    station_stop = StationStop("101N", feed_subject)
+    station_stop.arrivals.append(
+        Arrival(route="A", trip="STOP_TIME_TRIP", delay=60, stop_sequence=1)
+    )
+
+    assert station_stop.get_time_to_arrivals(time.time())[0].time is None

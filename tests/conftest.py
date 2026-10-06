@@ -151,6 +151,18 @@ def create_realtime_data():
     stu.stop_id = "103N"
     stu.schedule_relationship = ScheduleRelationship.SKIPPED.value
 
+    # Some feeds, such as TriMet, identify a stop by stop_sequence only and
+    # report delays instead of absolute times.
+    elem = feed.entity.add()
+    elem.id = "trip_update:7"
+    elem.trip_update.trip.trip_id = "STOP_TIME_TRIP"
+    elem.trip_update.trip.route_id = "A"
+    for i, d in zip([1, 2, 3], [60, 120, 180], strict=False):
+        stu = elem.trip_update.stop_time_update.add()
+        stu.arrival.delay = d
+        stu.departure.delay = d
+        stu.stop_sequence = i
+
     print("Using Realtime Feed Stop Time Updates:")
     print(feed)
 
