@@ -189,33 +189,50 @@ class GtfsSchedule:
     ) -> list[Arrival]:
         """Get a list of scheduled arrivals."""
         arrivals: list[Arrival] = []
-        active_services = set(
-            self.calendar.get_active_services(start.date())
-            + self.calendar.get_active_services(end.date())
+        max_service_day_offset = max(
+            (
+                stop_time.arrival_time.hour // 24
+                for stop_seq in self.stop_times_ds.stop_times.values()
+                for stop_time in stop_seq.values()
+                if stop_time.arrival_time is not None
+            ),
+            default=0,
         )
+        first_service_date = start.date() - timedelta(days=max_service_day_offset)
+        active_service_dates = {}
+        service_date = first_service_date
+        while service_date <= end.date():
+            active_service_dates[service_date] = {
+                service.service_id
+                for service in self.calendar.get_active_services(service_date)
+            }
+            service_date += timedelta(days=1)
+
         for trip_id, stop_seq in self.stop_times_ds.stop_times.items():
+            trip_info = self.trip_info_ds.get(trip_id)
+            if trip_info is None:
+                continue
             for stop_time in stop_seq.values():
-                if (
-                    stop_time.stop_id == stop_id
-                    and (trip_info := self.trip_info_ds.get(trip_id)) is not None
-                    and trip_info.service_id in [s.service_id for s in active_services]
-                ):
-                    at = datetime(
-                        year=start.year,
-                        month=start.month,
-                        day=start.day,
-                        hour=stop_time.arrival_time.hour,
-                        minute=stop_time.arrival_time.minute,
-                        second=stop_time.arrival_time.second,
-                    )
-                    if start <= at <= end:
-                        arrivals.append(
-                            Arrival(
-                                route=trip_info.route_id,
-                                trip=trip_id,
-                                time=at,
-                            )
+                if stop_time.stop_id != stop_id or stop_time.arrival_time is None:
+                    continue
+                for service_date, active_services in active_service_dates.items():
+                    if trip_info.service_id in active_services:
+                        at = datetime.combine(
+                            service_date, datetime.min.time()
+                        ) + timedelta(
+                            hours=stop_time.arrival_time.hour,
+                            minutes=stop_time.arrival_time.minute,
+                            seconds=stop_time.arrival_time.second,
                         )
+                        if start <= at <= end:
+                            arrivals.append(
+                                Arrival(
+                                    route=trip_info.route_id,
+                                    trip=trip_id,
+                                    time=at,
+                                    stop_sequence=stop_time.stop_sequence,
+                                )
+                            )
         return arrivals
 
     def _get_required_datasets(self) -> list[GtfsStaticDataset]:

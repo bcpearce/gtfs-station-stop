@@ -6,7 +6,7 @@ on:
 
 jobs:
   build-and-publish:
-    runs-on: "ubuntu-latest"
+    runs-on: "ubuntu-24.04"
     permissions:
       id-token: write
     environment:
@@ -17,7 +17,7 @@ jobs:
       - name: Install uv
         uses: astral-sh/setup-uv@v7
         with:
-          version: "0.10.4"
+          version: "0.13.10"
       - name: Build the project
         run: uv build
       - name: Publish through Trusted Publisher

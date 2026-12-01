@@ -1,18 +1,20 @@
 """Test Schedule."""
 
 from dataclasses import asdict
-from datetime import datetime
+from datetime import date, datetime
 
 import pytest
 import syrupy.filters
 from aiohttp import ClientSession
 
+from gtfs_station_stop.calendar import Service, ServiceDays
 from gtfs_station_stop.route_info import RouteInfoDataset
 from gtfs_station_stop.schedule import (
     GtfsSchedule,
     async_build_schedule,
 )
-from gtfs_station_stop.stop_times import StopTimesDataset
+from gtfs_station_stop.stop_times import StopTime, StopTimesDataset
+from gtfs_station_stop.trip_info import TripInfo
 
 schedule_filter = syrupy.filters.props("download_dir_path", "resources")
 
@@ -113,3 +115,41 @@ async def test_scheduled_arrival(gtfs_mock_schedule):
         datetime(year=2024, month=1, day=1, hour=0, minute=25),
     )
     assert len(arrivals) == 2
+
+
+def test_scheduled_arrival_after_midnight_uses_previous_service_day():
+    schedule = GtfsSchedule()
+    schedule.calendar.services["service"] = Service(
+        "service",
+        ServiceDays(True, False, False, False, False, False, False),
+        date(2024, 1, 1),
+        date(2024, 1, 1),
+    )
+    schedule.trip_info_ds.trip_infos["trip"] = TripInfo(
+        {
+            "trip_id": "trip",
+            "route_id": "route",
+            "service_id": "service",
+        }
+    )
+    schedule.stop_times_ds.stop_times["trip"] = {
+        1: StopTime(
+            {
+                "trip_id": "trip",
+                "stop_id": "stop",
+                "stop_sequence": "1",
+                "arrival_time": "25:30:00",
+            }
+        )
+    }
+
+    arrivals = schedule.get_arrivals_between_times(
+        "stop",
+        datetime(2024, 1, 2, 1, 15),
+        datetime(2024, 1, 2, 2, 0),
+    )
+
+    assert len(arrivals) == 1
+    assert arrivals[0].trip == "trip"
+    assert arrivals[0].time == datetime(2024, 1, 2, 1, 30).timestamp()
+    assert arrivals[0].stop_sequence == 1
