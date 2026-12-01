@@ -117,6 +117,14 @@ This can be run as a Python module on the command line using
 $ python -m gtfs_station_stop
 ```
 
+Use `--static-trips-included N` to include at most `N` scheduled arrivals across the
+requested stops (default `0`, disabled). A positive value requires at least one static
+GTFS zip passed with `--info-zip`.
+
+```bash
+$ python -m gtfs_station_stop --info-zip gtfs_static.zip --stops STOP_ID --static-trips-included 3
+```
+
 This must be installed with the optional group `[cli]`.
 
 ```bash

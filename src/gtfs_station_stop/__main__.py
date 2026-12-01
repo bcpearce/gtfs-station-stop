@@ -3,12 +3,16 @@ import argparse
 import asyncio
 import importlib.metadata
 import time
+from pathlib import Path
 from pprint import pprint
 
 import dotenv
+from yarl import URL
 
 from gtfs_station_stop.calendar import Calendar
 from gtfs_station_stop.feed_subject import FeedSubject
+from gtfs_station_stop.helpers import is_url
+from gtfs_station_stop.route_info import RouteInfoDataset
 from gtfs_station_stop.route_status import RouteStatus
 from gtfs_station_stop.schedule import async_build_schedule
 from gtfs_station_stop.station_stop import StationStop
@@ -34,6 +38,13 @@ if __name__ == "__main__":
         help="input GTFS zip file path of static data",
         nargs="*",
         default=[],
+    )
+    parser.add_argument(
+        "--static-trips-included",
+        type=int,
+        default=0,
+        metavar="N",
+        help="maximum scheduled arrivals to include (default: %(default)s)",
     )
     parser.add_argument(
         "-k",
@@ -65,12 +76,20 @@ if __name__ == "__main__":
     parser.add_argument(
         "--do-async", action="store_true", help="update using asynchronous functions"
     )
+    parser.add_argument(
+        "--list-ids", action="store_true", help="list the stop and route IDs available"
+    )
 
     args = parser.parse_args()
 
     if args.version:
         print(importlib.metadata.version("gtfs_station_stop"))
         exit(0)
+
+    if args.static_trips_included < 0:
+        parser.error("--static-trips-included cannot be negative")
+    if args.static_trips_included and not args.info_zip:
+        parser.error("--static-trips-included requires at least one --info-zip file")
 
     start_time = time.time()
 
@@ -84,13 +103,23 @@ if __name__ == "__main__":
     tids = None
     calendar = None
     stop_times_dataset = None
+    schedule = None
+    rids = None
 
-    if args.do_async and args.info_zip:
-        schedule = asyncio.run(async_build_schedule(*args.info_zip))
-        ssids, tids, calendar = (
+    if args.info_zip and (args.do_async or args.static_trips_included):
+        schedule = asyncio.run(
+            async_build_schedule(
+                *(URL(path) if is_url(path) else Path(path) for path in args.info_zip)
+            )
+        )
+        if args.static_trips_included:
+            asyncio.run(schedule.async_load_stop_times(set(args.stops)))
+            stop_times_dataset = schedule.stop_times_ds
+        ssids, tids, calendar, rids = (
             schedule.station_stop_info_ds,
             schedule.trip_info_ds,
             schedule.calendar,
+            schedule.route_info_ds,
         )
 
     elif args.info_zip:
@@ -98,8 +127,22 @@ if __name__ == "__main__":
         tids = TripInfoDataset(*args.info_zip, headers=headers)
         calendar = Calendar(*args.info_zip, headers=headers)
         stop_times_dataset = StopTimesDataset(*args.info_zip, headers=headers)
+        rids = RouteInfoDataset(*args.info_zip, headers=headers)
 
     if calendar is not None:
+        if args.list_ids and ssids is not None and rids is not None:
+            print()
+            print("STOP IDs:")
+            print("=========")
+            for ssid in ssids.get_stop_ids():
+                print(f"  {ssid} {ssids[ssid].name}")
+            print()
+            print("ROUTE IDs:")
+            print("=========")
+            for rid in rids.get_routes():
+                print(f"  {rid} {rids[rid].long_name}")
+            exit(0)
+
         # Print out the current active service IDs
         print()
         print("SERVICES:")
@@ -110,7 +153,12 @@ if __name__ == "__main__":
         for s in calendar.get_inactive_services():
             print(f"{s.service_id}:\t\033[91m inactive \033[00m".expandtabs(exptabs))
 
-    feed_subject = FeedSubject(args.feed_urls, headers=headers)
+    feed_subject = FeedSubject(
+        args.feed_urls,
+        headers=headers,
+        schedule=schedule,
+        max_scheduled_arrivals=args.static_trips_included,
+    )
     station_stops = [StationStop(id, feed_subject) for id in args.stops]
     route_statuses = [RouteStatus(id, feed_subject) for id in args.routes]
 
