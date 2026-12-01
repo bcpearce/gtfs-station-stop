@@ -41,6 +41,27 @@ for arrival in station_stop_nb.arrivals:
     print(f"{arrival.route} in {minutes_to}")
 ```
 
+Static scheduled arrivals can be added to the same feed by passing a built
+`GtfsSchedule` to `FeedSubject`. Load its stop times before using it. The limit defaults
+to `0` (disabled); a positive integer caps scheduled arrivals across all subscribed
+stops, while a mapping sets independent limits by stop ID. Stops omitted from the
+mapping, and stops with a limit of `0`, receive no scheduled arrivals. Scheduled
+arrivals cover the next 24 hours, and realtime trip updates take precedence for matching
+trip IDs. Negative values and non-integer limits are rejected.
+
+```python
+from gtfs_station_stop.schedule import async_build_schedule
+
+schedule = await async_build_schedule("gtfs_static.zip")
+await schedule.async_load_stop_times({"STOP_ID_NORTHBOUND", "STOP_ID_SOUTHBOUND"})
+
+feed_subject = FeedSubject(
+    urls,
+    schedule=schedule,
+    max_scheduled_arrivals={"STOP_ID_NORTHBOUND": 3, "STOP_ID_SOUTHBOUND": 2},
+)
+```
+
 Active service alerts are also supported for station stops and for routes.
 
 ```python

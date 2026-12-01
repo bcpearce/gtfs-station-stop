@@ -5,7 +5,8 @@ import concurrent.futures
 import contextlib
 import time
 from collections import defaultdict
-from collections.abc import Collection
+from collections.abc import Collection, Mapping
+from datetime import datetime, timedelta
 from typing import Any
 from weakref import WeakSet
 
@@ -16,9 +17,11 @@ from google.transit import gtfs_realtime_pb2
 from gtfs_station_stop import helpers
 from gtfs_station_stop.alert import Alert
 from gtfs_station_stop.arrival import Arrival
-from gtfs_station_stop.schedule import ScheduleRelationship
+from gtfs_station_stop.schedule import GtfsSchedule, ScheduleRelationship
 from gtfs_station_stop.updatable import Updatable
 from gtfs_station_stop.vehicle import Vehicle, from_vehicle_position_message
+
+ScheduledArrivalLimit = int | Mapping[str, int]
 
 
 class FeedSubject:
@@ -34,12 +37,46 @@ class FeedSubject:
         headers: dict[str, Any] | None = None,
         max_api_calls_per_second: float | None = None,
         http_timeout: float = 30,
+        schedule: GtfsSchedule | None = None,
+        max_scheduled_arrivals: ScheduledArrivalLimit = 0,
     ) -> None:
         self.realtime_feed_uris = set(realtime_feed_uris)
         self._headers: dict[str, Any] | None = headers
         self._max_api_calls_per_second: float | None = max_api_calls_per_second
         self._http_timeout: float | None = http_timeout
+        self.schedule = schedule
+        self.max_scheduled_arrivals = max_scheduled_arrivals
         self.subscribers = defaultdict(WeakSet)
+
+    @property
+    def max_scheduled_arrivals(self) -> ScheduledArrivalLimit:
+        """Maximum scheduled arrivals to include, globally or per stop."""
+        if isinstance(self._max_scheduled_arrivals, dict):
+            return self._max_scheduled_arrivals.copy()
+        return self._max_scheduled_arrivals
+
+    @max_scheduled_arrivals.setter
+    def max_scheduled_arrivals(self, limit: ScheduledArrivalLimit) -> None:
+        if isinstance(limit, bool):
+            raise TypeError("max_scheduled_arrivals must be an integer or stop map")
+        if isinstance(limit, int):
+            if limit < 0:
+                raise ValueError("max_scheduled_arrivals cannot be negative")
+            self._max_scheduled_arrivals = limit
+            return
+        if not isinstance(limit, Mapping):
+            raise TypeError("max_scheduled_arrivals must be an integer or stop map")
+
+        per_stop_limits: dict[str, int] = {}
+        for stop_id, stop_limit in limit.items():
+            if not isinstance(stop_id, str):
+                raise TypeError("stop IDs in max_scheduled_arrivals must be strings")
+            if isinstance(stop_limit, bool) or not isinstance(stop_limit, int):
+                raise TypeError("scheduled-arrival limits must be integers")
+            if stop_limit < 0:
+                raise ValueError("scheduled-arrival limits cannot be negative")
+            per_stop_limits[stop_id] = stop_limit
+        self._max_scheduled_arrivals = per_stop_limits
 
     @property
     def headers(self) -> dict[str, Any] | None:
@@ -122,6 +159,7 @@ class FeedSubject:
             for fut in concurrent.futures.as_completed(futs):
                 feed.MergeFrom(fut.result())
 
+        self._merge_scheduled_arrivals(feed)
         return feed
 
     async def _async_request_gtfs_feed(self, session: ClientSession, uri: str) -> bytes:
@@ -160,7 +198,87 @@ class FeedSubject:
                 if self.delay_between_api_calls:
                     await asyncio.sleep(self.delay_between_api_calls)
                 tg.create_task(async_load_feed_data(self, uri, feed, tg))
+        self._merge_scheduled_arrivals(feed)
         return feed
+
+    def _merge_scheduled_arrivals(self, feed: gtfs_realtime_pb2.FeedMessage) -> None:
+        if self.schedule is None:
+            return
+
+        limit = self.max_scheduled_arrivals
+        if limit == 0:
+            return
+
+        realtime_trip_ids = {
+            entity.trip_update.trip.trip_id
+            for entity in feed.entity
+            if entity.HasField("trip_update") and entity.trip_update.trip.trip_id
+        }
+        now = datetime.now()
+        end = now + timedelta(hours=24)
+        arrivals_by_stop: list[tuple[Arrival, str]] = []
+        stop_ids = [
+            stop_id
+            for stop_id, subscribers in self.subscribers.items()
+            if any(hasattr(subscriber, "arrivals") for subscriber in subscribers)
+        ]
+
+        for stop_id in stop_ids:
+            if isinstance(limit, Mapping) and limit.get(stop_id, 0) == 0:
+                continue
+            stop_arrivals = self.schedule.get_arrivals_between_times(stop_id, now, end)
+            arrivals_by_stop.extend(
+                (arrival, stop_id)
+                for arrival in stop_arrivals
+                if arrival.trip not in realtime_trip_ids
+            )
+
+        if isinstance(limit, Mapping):
+            selected: list[tuple[Arrival, str]] = []
+            for stop_id in stop_ids:
+                stop_limit = limit.get(stop_id, 0)
+                if stop_limit:
+                    selected.extend(
+                        sorted(
+                            (
+                                (arrival, arrival_stop_id)
+                                for arrival, arrival_stop_id in arrivals_by_stop
+                                if arrival_stop_id == stop_id
+                            ),
+                            key=lambda item: item[0].time,
+                        )[:stop_limit]
+                    )
+        else:
+            selected = sorted(arrivals_by_stop, key=lambda item: item[0].time)[:limit]
+        selected.sort(key=lambda item: item[0].time)
+
+        scheduled_entities: dict[str, gtfs_realtime_pb2.FeedEntity] = {}
+        entity_ids = {entity.id for entity in feed.entity}
+        for arrival, stop_id in selected:
+            entity = scheduled_entities.get(arrival.trip)
+            if entity is None:
+                entity_id = f"static-{arrival.trip}"
+                while entity_id in entity_ids:
+                    entity_id += "-"
+                entity_ids.add(entity_id)
+                entity = gtfs_realtime_pb2.FeedEntity(id=entity_id)
+                trip_update = entity.trip_update
+                trip_update.trip.trip_id = arrival.trip
+                trip_update.trip.route_id = arrival.route
+                trip_update.trip.schedule_relationship = (
+                    gtfs_realtime_pb2.TripDescriptor.SCHEDULED
+                )
+                scheduled_entities[arrival.trip] = entity
+
+            stop_time_update = entity.trip_update.stop_time_update.add()
+            stop_time_update.stop_id = stop_id
+            if arrival.time is not None:
+                stop_time_update.arrival.time = int(arrival.time)
+            if arrival.stop_sequence is not None:
+                stop_time_update.stop_sequence = arrival.stop_sequence
+
+        for entity in scheduled_entities.values():
+            feed.entity.add().CopyFrom(entity)
 
     @staticmethod
     def _get_current_trip_position(
