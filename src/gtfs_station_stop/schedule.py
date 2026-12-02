@@ -16,7 +16,7 @@ import aiofiles
 from aiohttp import ClientSession
 from yarl import URL
 
-from gtfs_station_stop.arrival import Arrival
+from gtfs_station_stop.arrival import Arrival, ArrivalSource
 from gtfs_station_stop.calendar import Calendar
 from gtfs_station_stop.helpers import is_url
 from gtfs_station_stop.route_info import RouteInfo, RouteInfoDataset
@@ -210,29 +210,29 @@ class GtfsSchedule:
 
         for trip_id, stop_seq in self.stop_times_ds.stop_times.items():
             trip_info = self.trip_info_ds.get(trip_id)
-            if trip_info is None:
-                continue
-            for stop_time in stop_seq.values():
-                if stop_time.stop_id != stop_id or stop_time.arrival_time is None:
-                    continue
-                for service_date, active_services in active_service_dates.items():
-                    if trip_info.service_id in active_services:
-                        at = datetime.combine(
-                            service_date, datetime.min.time()
-                        ) + timedelta(
-                            hours=stop_time.arrival_time.hour,
-                            minutes=stop_time.arrival_time.minute,
-                            seconds=stop_time.arrival_time.second,
-                        )
-                        if start <= at <= end:
-                            arrivals.append(
-                                Arrival(
-                                    route=trip_info.route_id,
-                                    trip=trip_id,
-                                    time=at,
-                                    stop_sequence=stop_time.stop_sequence,
-                                )
+            if trip_info:
+                for stop_time in stop_seq.values():
+                    if stop_time.stop_id != stop_id or stop_time.arrival_time is None:
+                        continue
+                    for service_date, active_services in active_service_dates.items():
+                        if trip_info.service_id in active_services:
+                            at = datetime.combine(
+                                service_date, datetime.min.time()
+                            ) + timedelta(
+                                hours=stop_time.arrival_time.hour,
+                                minutes=stop_time.arrival_time.minute,
+                                seconds=stop_time.arrival_time.second,
                             )
+                            if start <= at <= end:
+                                arrivals.append(
+                                    Arrival(
+                                        route=trip_info.route_id,
+                                        trip=trip_id,
+                                        time=at,
+                                        stop_sequence=stop_time.stop_sequence,
+                                        source=ArrivalSource.SCHEDULED,
+                                    )
+                                )
         return arrivals
 
     def _get_required_datasets(self) -> list[GtfsStaticDataset]:

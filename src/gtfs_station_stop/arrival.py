@@ -2,9 +2,18 @@
 
 from dataclasses import dataclass
 from datetime import datetime
+from enum import StrEnum
 from typing import Self
 
 from gtfs_station_stop.vehicle import Vehicle
+
+
+class ArrivalSource(StrEnum):
+    """Class for describing the feed source for an arrival."""
+
+    REALTIME = "realtime"
+    SCHEDULED = "scheduled"
+    UNKNOWN = "unknown"
 
 
 @dataclass(kw_only=True)
@@ -21,6 +30,7 @@ class Arrival:
     current_station: str | None = None
     destination: str | None = None
     vehicle: Vehicle | None = None
+    source: ArrivalSource = ArrivalSource.UNKNOWN
 
     def __post_init__(self):
         if isinstance(self.time, datetime):
