@@ -16,7 +16,7 @@ from google.transit import gtfs_realtime_pb2
 
 from gtfs_station_stop import helpers
 from gtfs_station_stop.alert import Alert
-from gtfs_station_stop.arrival import Arrival
+from gtfs_station_stop.arrival import Arrival, ArrivalSource
 from gtfs_station_stop.schedule import GtfsSchedule, ScheduleRelationship
 from gtfs_station_stop.updatable import Updatable
 from gtfs_station_stop.vehicle import Vehicle, from_vehicle_position_message
@@ -159,7 +159,6 @@ class FeedSubject:
             for fut in concurrent.futures.as_completed(futs):
                 feed.MergeFrom(fut.result())
 
-        self._merge_scheduled_arrivals(feed)
         return feed
 
     async def _async_request_gtfs_feed(self, session: ClientSession, uri: str) -> bytes:
@@ -198,16 +197,17 @@ class FeedSubject:
                 if self.delay_between_api_calls:
                     await asyncio.sleep(self.delay_between_api_calls)
                 tg.create_task(async_load_feed_data(self, uri, feed, tg))
-        self._merge_scheduled_arrivals(feed)
         return feed
 
-    def _merge_scheduled_arrivals(self, feed: gtfs_realtime_pb2.FeedMessage) -> None:
+    def _get_scheduled_arrivals(
+        self, feed: gtfs_realtime_pb2.FeedMessage
+    ) -> list[tuple[str, Arrival]]:
         if self.schedule is None:
-            return
+            return []
 
         limit = self.max_scheduled_arrivals
         if limit == 0:
-            return
+            return []
 
         realtime_trip_ids = {
             entity.trip_update.trip.trip_id
@@ -216,7 +216,7 @@ class FeedSubject:
         }
         now = datetime.now()
         end = now + timedelta(hours=24)
-        arrivals_by_stop: list[tuple[Arrival, str]] = []
+        arrivals_by_stop: list[tuple[str, Arrival]] = []
         stop_ids = [
             stop_id
             for stop_id, subscribers in self.subscribers.items()
@@ -228,57 +228,30 @@ class FeedSubject:
                 continue
             stop_arrivals = self.schedule.get_arrivals_between_times(stop_id, now, end)
             arrivals_by_stop.extend(
-                (arrival, stop_id)
+                (stop_id, arrival)
                 for arrival in stop_arrivals
                 if arrival.trip not in realtime_trip_ids
             )
 
         if isinstance(limit, Mapping):
-            selected: list[tuple[Arrival, str]] = []
+            selected: list[tuple[str, Arrival]] = []
             for stop_id in stop_ids:
                 stop_limit = limit.get(stop_id, 0)
                 if stop_limit:
                     selected.extend(
                         sorted(
                             (
-                                (arrival, arrival_stop_id)
-                                for arrival, arrival_stop_id in arrivals_by_stop
+                                (arrival_stop_id, arrival)
+                                for arrival_stop_id, arrival in arrivals_by_stop
                                 if arrival_stop_id == stop_id
                             ),
-                            key=lambda item: item[0].time,
+                            key=lambda item: item[1].time,
                         )[:stop_limit]
                     )
         else:
-            selected = sorted(arrivals_by_stop, key=lambda item: item[0].time)[:limit]
-        selected.sort(key=lambda item: item[0].time)
-
-        scheduled_entities: dict[str, gtfs_realtime_pb2.FeedEntity] = {}
-        entity_ids = {entity.id for entity in feed.entity}
-        for arrival, stop_id in selected:
-            entity = scheduled_entities.get(arrival.trip)
-            if entity is None:
-                entity_id = f"static-{arrival.trip}"
-                while entity_id in entity_ids:
-                    entity_id += "-"
-                entity_ids.add(entity_id)
-                entity = gtfs_realtime_pb2.FeedEntity(id=entity_id)
-                trip_update = entity.trip_update
-                trip_update.trip.trip_id = arrival.trip
-                trip_update.trip.route_id = arrival.route
-                trip_update.trip.schedule_relationship = (
-                    gtfs_realtime_pb2.TripDescriptor.SCHEDULED
-                )
-                scheduled_entities[arrival.trip] = entity
-
-            stop_time_update = entity.trip_update.stop_time_update.add()
-            stop_time_update.stop_id = stop_id
-            if arrival.time is not None:
-                stop_time_update.arrival.time = int(arrival.time)
-            if arrival.stop_sequence is not None:
-                stop_time_update.stop_sequence = arrival.stop_sequence
-
-        for entity in scheduled_entities.values():
-            feed.entity.add().CopyFrom(entity)
+            selected = sorted(arrivals_by_stop, key=lambda item: item[1].time)[:limit]
+        selected.sort(key=lambda item: item[1].time)
+        return selected
 
     @staticmethod
     def _get_current_trip_position(
@@ -348,6 +321,7 @@ class FeedSubject:
                             current_station=current_station,
                             destination=destination,
                             vehicle=vehicles.get(tu.trip.trip_id),
+                            source=ArrivalSource.REALTIME,
                         )
                         sub.arrivals.append(arrival)
 
@@ -373,6 +347,11 @@ class FeedSubject:
                             # then add it
                             sub.alerts.append(alert)
 
+        for stop_id, arrival in self._get_scheduled_arrivals(feed):
+            for sub in self.subscribers[stop_id]:
+                if hasattr(sub, "arrivals"):
+                    sub.arrivals.append(arrival)
+
     def _reset_subscribers(self) -> None:
         timestamp = time.time()
         for subs in self.subscribers.values():
@@ -388,7 +367,7 @@ class FeedSubject:
         self._reset_and_notify(self._get_gtfs_feed())
 
     async def async_update(self, session: ClientSession | None = None) -> None:
-        """Asyncrhonous update of all feeds and subscribers."""
+        """Asynchronous update of all feeds and subscribers."""
 
         feed: gtfs_realtime_pb2.FeedMessage | None = None
         if session is None:
