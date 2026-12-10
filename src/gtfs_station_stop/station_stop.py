@@ -42,35 +42,61 @@ class StationStop(Updatable):
         if the_time is None:
             the_time = time.time()
 
-        def _make_relative_arrival(arrival: Arrival) -> Arrival:
-            def _merge_today_with_stop_time(arrival: Arrival, delay) -> float:
-                arrival_dt = datetime.datetime.today()
-                if (
-                    st := stop_times_dataset.get(arrival.trip, arrival.stop_sequence)
-                ) is not None:
-                    tmp_dt = datetime.datetime(
-                        year=arrival_dt.year,
-                        month=arrival_dt.month,
-                        day=arrival_dt.day,
-                        hour=st.arrival_time.hour,
-                        minute=st.arrival_time.minute,
-                        second=st.arrival_time.second,
-                    )
-                    return tmp_dt.timestamp() + delay
-                return 0
+        def _scheduled_timestamp(
+            arrival: Arrival, delay: float, *, departure: bool
+        ) -> float | None:
+            """
+            Apply a delay to the statically scheduled time for this stop.
+            GTFS times are relative to the service day and are permitted to exceed
+            24 hours, so the timestamp is built from midnight plus an offset, and the
+            service day closest to `the_time` is used.
+            see https://gtfs.org/documentation/schedule/reference/#stop_timestxt
+            """
+            if stop_times_dataset is None or arrival.stop_sequence is None:
+                return None
+            st = stop_times_dataset.get(arrival.trip, arrival.stop_sequence)
+            if st is None:
+                return None
+            gtfs_time = st.departure_time if departure else st.arrival_time
+            if gtfs_time is None:
+                # fall back to the other time, either may be omitted for a stop
+                gtfs_time = st.arrival_time if departure else st.departure_time
+            if gtfs_time is None:
+                return None
+            midnight = datetime.datetime.fromtimestamp(the_time).replace(
+                hour=0, minute=0, second=0, microsecond=0
+            )
+            offset = datetime.timedelta(
+                hours=gtfs_time.hour,
+                minutes=gtfs_time.minute,
+                seconds=gtfs_time.second,
+            )
+            return min(
+                (
+                    (midnight + datetime.timedelta(days=days) + offset).timestamp()
+                    + delay
+                    for days in (-1, 0, 1)
+                ),
+                key=lambda timestamp: abs(timestamp - the_time),
+            )
 
+        def _make_relative_arrival(arrival: Arrival) -> Arrival:
             if arrival.time is not None:
                 arrival.time = arrival.time - the_time
-            elif arrival.delay is not None and stop_times_dataset is not None:
-                arrival.time = (
-                    _merge_today_with_stop_time(arrival, arrival.delay) - the_time
+            elif arrival.delay is not None:
+                scheduled = _scheduled_timestamp(
+                    arrival, arrival.delay, departure=False
                 )
+                arrival.time = None if scheduled is None else scheduled - the_time
 
             if arrival.departure_time is not None:
                 arrival.departure_time = arrival.departure_time - the_time
-            elif arrival.departure_delay is not None and stop_times_dataset is not None:
+            elif arrival.departure_delay is not None:
+                scheduled = _scheduled_timestamp(
+                    arrival, arrival.departure_delay, departure=True
+                )
                 arrival.departure_time = (
-                    _merge_today_with_stop_time(arrival, arrival.delay) - the_time
+                    None if scheduled is None else scheduled - the_time
                 )
 
             return arrival

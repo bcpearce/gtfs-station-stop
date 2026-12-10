@@ -18,6 +18,7 @@ from gtfs_station_stop import helpers
 from gtfs_station_stop.alert import Alert
 from gtfs_station_stop.arrival import Arrival, ArrivalSource
 from gtfs_station_stop.schedule import GtfsSchedule, ScheduleRelationship
+from gtfs_station_stop.stop_times import StopTimesDataset
 from gtfs_station_stop.updatable import Updatable
 from gtfs_station_stop.vehicle import Vehicle, from_vehicle_position_message
 
@@ -37,6 +38,7 @@ class FeedSubject:
         headers: dict[str, Any] | None = None,
         max_api_calls_per_second: float | None = None,
         http_timeout: float = 30,
+        stop_times_ds: StopTimesDataset | None = None,
         schedule: GtfsSchedule | None = None,
         max_scheduled_arrivals: ScheduledArrivalLimit = 0,
     ) -> None:
@@ -44,9 +46,44 @@ class FeedSubject:
         self._headers: dict[str, Any] | None = headers
         self._max_api_calls_per_second: float | None = max_api_calls_per_second
         self._http_timeout: float | None = http_timeout
+        self._stop_times_ds: StopTimesDataset | None = stop_times_ds
         self.schedule = schedule
         self.max_scheduled_arrivals = max_scheduled_arrivals
         self.subscribers = defaultdict(WeakSet)
+
+    @property
+    def stop_times_ds(self) -> StopTimesDataset | None:
+        """
+        Static stop times used to resolve a stop when a realtime feed identifies a
+        stop by `stop_sequence` instead of by `stop_id`.
+        """
+        return self._stop_times_ds
+
+    @stop_times_ds.setter
+    def stop_times_ds(self, new_stop_times_ds: StopTimesDataset | None) -> None:
+        self._stop_times_ds = new_stop_times_ds
+
+    def _resolve_stop_id(self, trip_id: str, stop_time_update) -> str | None:
+        """
+        Get the Stop ID for a StopTimeUpdate.
+        A StopTimeUpdate may identify its stop by `stop_sequence` alone, so fall
+        back to the static stop times when `stop_id` is not provided.
+        see https://gtfs.org/documentation/realtime/reference/#message-stoptimeupdate
+        """
+        if stop_time_update.stop_id:
+            return stop_time_update.stop_id
+        if self._stop_times_ds is None or "stop_sequence" not in stop_time_update:
+            return None
+        stop_time = self._stop_times_ds.get(trip_id, stop_time_update.stop_sequence)
+        return stop_time.stop_id if stop_time is not None else None
+
+    def _destination_name(self, trip_update) -> str | None:
+        """
+        Get the name of a trip's destination, when the feed supplies one.
+        GTFS Realtime has no headsign field, so this is None unless a feed adapter
+        translates a feed that names its destinations.
+        """
+        return None
 
     @property
     def max_scheduled_arrivals(self) -> ScheduledArrivalLimit:
@@ -264,6 +301,8 @@ class FeedSubject:
         if current_time is None:
             current_time = time.time()
         for stu in trip_update.stop_time_update:
+            if "time" not in stu.arrival:
+                continue
             delta = abs(current_time - stu.arrival.time)
             if delta < max_allowed_seconds and (
                 current_pos is None
@@ -290,18 +329,24 @@ class FeedSubject:
                 current_station = self._get_current_trip_position(tu)
                 destination = None
                 with contextlib.suppress(IndexError, AttributeError):
-                    destination = tu.stop_time_update[-1].stop_id
+                    destination = self._resolve_stop_id(
+                        tu.trip.trip_id, tu.stop_time_update[-1]
+                    )
 
-                def _stop_time_update_filter(_stu) -> bool:
-                    if _stu.stop_id not in self.subscribers:
-                        return False
-                    relationship = ScheduleRelationship(_stu.schedule_relationship)
-                    return relationship in {ScheduleRelationship.SCHEDULED}
+                def _subscribed_stop_time_updates(_tu):
+                    for _stu in _tu.stop_time_update:
+                        relationship = ScheduleRelationship(_stu.schedule_relationship)
+                        if relationship not in {ScheduleRelationship.SCHEDULED}:
+                            continue
+                        _stop_id = self._resolve_stop_id(_tu.trip.trip_id, _stu)
+                        if _stop_id is None or _stop_id not in self.subscribers:
+                            continue
+                        yield _stop_id, _stu
 
-                for stu in filter(_stop_time_update_filter, tu.stop_time_update):
+                for stop_id, stu in _subscribed_stop_time_updates(tu):
                     for sub in (
                         sub
-                        for sub in self.subscribers[stu.stop_id]
+                        for sub in self.subscribers[stop_id]
                         if hasattr(sub, "arrivals")
                     ):
                         arrival = Arrival(
@@ -320,6 +365,7 @@ class FeedSubject:
                             else None,
                             current_station=current_station,
                             destination=destination,
+                            destination_name=self._destination_name(tu),
                             vehicle=vehicles.get(tu.trip.trip_id),
                             source=ArrivalSource.REALTIME,
                         )

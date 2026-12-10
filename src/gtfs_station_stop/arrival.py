@@ -29,6 +29,7 @@ class Arrival:
     stop_sequence: int | None = None
     current_station: str | None = None
     destination: str | None = None
+    destination_name: str | None = None
     vehicle: Vehicle | None = None
     source: ArrivalSource = ArrivalSource.UNKNOWN
 

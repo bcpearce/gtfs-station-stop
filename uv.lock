@@ -1761,7 +1761,7 @@ wheels = [
 
 [[package]]
 name = "gtfs-station-stop"
-version = "0.11.9"
+version = "0.12.0"
 source = { editable = "." }
 dependencies = [
     { name = "aiofiles" },

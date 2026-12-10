@@ -1,0 +1,140 @@
+{
+    "lastTime": {
+        "time": "1791241515624"
+    },
+    "copyright": "All data copyright Portland Streetcar 2026.",
+    "vehicle": [
+        {
+            "routeTag": "193",
+            "predictable": "true",
+            "heading": "202",
+            "speedKmHr": "12",
+            "lon": "-122.6832191",
+            "id": "021",
+            "dirTag": "193_1_var6",
+            "lat": "45.5202911",
+            "secsSinceReport": "20"
+        },
+        {
+            "routeTag": "195",
+            "predictable": "true",
+            "heading": "3",
+            "speedKmHr": "0",
+            "lon": "-122.6607051",
+            "id": "022",
+            "dirTag": "195_0_var6",
+            "lat": "45.5148066",
+            "secsSinceReport": "2"
+        },
+        {
+            "routeTag": "195",
+            "predictable": "true",
+            "heading": "208",
+            "speedKmHr": "4",
+            "lon": "-122.6849073",
+            "id": "023",
+            "dirTag": "195_0_var5",
+            "lat": "45.5170611",
+            "secsSinceReport": "5"
+        },
+        {
+            "routeTag": "193",
+            "predictable": "true",
+            "heading": "343",
+            "speedKmHr": "4",
+            "lon": "-122.6820778",
+            "id": "001",
+            "dirTag": "193_0_var5",
+            "lat": "45.5121084",
+            "secsSinceReport": "3"
+        },
+        {
+            "routeTag": "194",
+            "predictable": "true",
+            "heading": "180",
+            "speedKmHr": "39",
+            "lon": "-122.6618426",
+            "id": "002",
+            "dirTag": "194_0_var4",
+            "lat": "45.5210668",
+            "secsSinceReport": "7"
+        },
+        {
+            "routeTag": "193",
+            "predictable": "true",
+            "heading": "88",
+            "speedKmHr": "6",
+            "lon": "-122.6906601",
+            "id": "025",
+            "dirTag": "193_1_var6",
+            "lat": "45.5299233",
+            "secsSinceReport": "3"
+        },
+        {
+            "routeTag": "195",
+            "predictable": "true",
+            "heading": "270",
+            "speedKmHr": "15",
+            "lon": "-122.6659608",
+            "id": "004",
+            "dirTag": "195_0_var6",
+            "lat": "45.5350555",
+            "secsSinceReport": "9"
+        },
+        {
+            "routeTag": "193",
+            "predictable": "true",
+            "heading": "358",
+            "speedKmHr": "30",
+            "lon": "-122.6811258",
+            "id": "026",
+            "dirTag": "193_0_var5",
+            "lat": "45.5242968",
+            "secsSinceReport": "8"
+        },
+        {
+            "routeTag": "193",
+            "predictable": "true",
+            "heading": "357",
+            "speedKmHr": "3",
+            "lon": "-122.6706978",
+            "id": "005",
+            "dirTag": "193_0_var5",
+            "lat": "45.498356",
+            "secsSinceReport": "4"
+        },
+        {
+            "routeTag": "194",
+            "predictable": "true",
+            "heading": "335",
+            "speedKmHr": "33",
+            "lon": "-122.6737308",
+            "id": "006",
+            "dirTag": "194_0_var5",
+            "lat": "45.5050011",
+            "secsSinceReport": "2"
+        },
+        {
+            "routeTag": "193",
+            "predictable": "true",
+            "heading": "181",
+            "speedKmHr": "3",
+            "lon": "-122.6718938",
+            "id": "007",
+            "dirTag": "193_1_var6",
+            "lat": "45.4963331",
+            "secsSinceReport": "10"
+        },
+        {
+            "routeTag": "194",
+            "predictable": "true",
+            "heading": "358",
+            "speedKmHr": "8",
+            "lon": "-122.6813293",
+            "id": "009",
+            "dirTag": "194_0_var5",
+            "lat": "45.5271146",
+            "secsSinceReport": "8"
+        }
+    ]
+}

@@ -38,6 +38,8 @@ def test_update_feed(feed_subject: FeedSubject):
     assert "Y" in arrival_routes
     for arrival in ss.arrivals:
         assert arrival.destination == "103N"
+        # GTFS Realtime has no headsign, so a feed cannot name a destination
+        assert arrival.destination_name is None
 
 
 @freeze_time(datetime.datetime.now())
@@ -122,3 +124,34 @@ async def test_map_vehicle_positions(
             assert math.isclose(arrival.vehicle.latitude, latitude, abs_tol=0.01)
             assert math.isclose(arrival.vehicle.longitude, longitude, abs_tol=0.01)
             assert math.isclose(arrival.vehicle.bearing, bearing, abs_tol=0.01)
+
+
+@freeze_time(datetime.datetime.fromtimestamp(5 * 60 * 60, tz=datetime.UTC))
+def test_update_feed_with_stop_sequence_only(feed_subject: FeedSubject):
+    """
+    Without static stop times, an update that omits stop_id cannot be matched.
+    see https://gtfs.org/documentation/realtime/reference/#message-stoptimeupdate
+    """
+    ss = StationStop("101N", feed_subject)
+    feed_subject.update()
+    assert "A" not in [a.route for a in ss.arrivals if a.trip == "STOP_TIME_TRIP"]
+
+
+@freeze_time(datetime.datetime.fromtimestamp(5 * 60 * 60, tz=datetime.UTC))
+def test_update_feed_resolves_stop_sequence(
+    feed_subject: FeedSubject, stop_times_dataset
+):
+    """An update that omits stop_id is matched through the static stop times."""
+    feed_subject.stop_times_ds = stop_times_dataset
+    ss = StationStop("101N", feed_subject)
+    feed_subject.update()
+
+    resolved = [a for a in ss.arrivals if a.trip == "STOP_TIME_TRIP"]
+    assert len(resolved) == 1
+    assert resolved[0].stop_sequence == 1
+    assert resolved[0].delay == 60
+    assert resolved[0].time is None
+
+    # scheduled 05:28:00, 1 minute late, 5 hours into the service day
+    times = ss.get_time_to_arrivals(time.time(), stop_times_dataset=stop_times_dataset)
+    assert 29 * 60 in [a.time for a in times]
