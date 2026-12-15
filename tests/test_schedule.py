@@ -1,5 +1,6 @@
 """Test Schedule."""
 
+import hashlib
 from dataclasses import asdict
 from datetime import date, datetime
 
@@ -49,6 +50,23 @@ async def test_async_build_schedule(gtfs_mock_schedule, snapshot):
     assert gtfs_mock_schedule.get_route_type("X") == "Subway"
     assert gtfs_mock_schedule.get_stop_info("101S").parent.id == "101"
     assert gtfs_mock_schedule.get_stop_info("101S").name == "Test Station Main St"
+
+
+async def test_async_build_schedule_download_uses_stable_hash(
+    mock_feed_server, tmp_path
+):
+    url = next(
+        url for url in mock_feed_server.static_urls if url.endswith("gtfs_static.zip")
+    )
+    schedule = GtfsSchedule(download_dir_path=tmp_path)
+
+    await schedule.async_build_schedule(url)
+
+    expected_path = tmp_path / (
+        f"{hashlib.sha256(str(url).encode('utf-8')).hexdigest()[:16]}.zip"
+    )
+    assert expected_path.is_file()
+    assert expected_path in schedule.resources
 
 
 async def test_async_build_schedule_add_data_later(mock_feed_server, snapshot):

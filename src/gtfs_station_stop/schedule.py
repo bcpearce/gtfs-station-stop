@@ -1,5 +1,6 @@
 """Schedule"""
 
+import hashlib
 import os
 import tempfile
 from asyncio import TaskGroup
@@ -108,7 +109,9 @@ class GtfsSchedule:
                 for url_or_path in gtfs_urls_or_paths:
                     # hash and stringify the URL
                     if is_url(url_or_path):
-                        hash_str = hex(hash(str(url_or_path)) & 0xFFFFFFFF)[2:]
+                        hash_str = hashlib.sha256(
+                            str(url_or_path).encode("utf-8")
+                        ).hexdigest()[:16]
                         path = Path(self.download_dir_path) / f"{hash_str}.zip"
                         tg.create_task(
                             self._async_download_to_file_and_add_data(
