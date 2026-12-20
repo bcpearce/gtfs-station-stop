@@ -21,7 +21,6 @@ jobs:
               run: uv sync --locked --all-extras --dev
             - name: "Update Protobufs"
               run: |
-                  uv venv .venv
                   source .venv/bin/activate
                   ./hooks/gen_proto.sh
             - name: "Check for updates required"
