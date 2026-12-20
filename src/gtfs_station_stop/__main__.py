@@ -197,6 +197,8 @@ if __name__ == "__main__":
             print(f"Alert! {route.id}")
             print(alert.header_text.get(args.lang))
             print(alert.description_text.get(args.lang))
+            if alert.nyct_alert_type is not None:
+                print(f"NYCT Alert Reason: {alert.nyct_alert_type}")
             print()
             print()
 

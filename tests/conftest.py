@@ -2,8 +2,8 @@ from pathlib import Path
 from zipfile import ZipFile
 
 from fixtures import *  # noqa F403
-from google.transit import gtfs_realtime_pb2
 
+from gtfs_station_stop.proto import transit_realtime
 from gtfs_station_stop.schedule import ScheduleRelationship
 
 
@@ -55,107 +55,188 @@ def create_static_data():
 
 def create_realtime_data():
     """Create Realtime Data."""
-    feed = gtfs_realtime_pb2.FeedMessage()
+    feed = transit_realtime.FeedMessage(
+        header=transit_realtime.FeedHeader(gtfs_realtime_version="2.0")
+    )
 
-    feed.header.gtfs_realtime_version = "2.0"
-
-    elem = feed.entity.add()
-    elem.id = "trip_update:1"
-    elem.trip_update.trip.trip_id = "1"
-    elem.trip_update.trip.route_id = "X"
-    for t, s in zip([30, 45], ["102N", "103N"], strict=False):
-        stu = elem.trip_update.stop_time_update.add()
-        stu.arrival.time = t
-        stu.stop_id = s
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "trip_update:1",
+                "trip_update": {
+                    "trip": {"trip_id": "1", "route_id": "X"},
+                    "stop_time_update": [
+                        {"arrival": {"time": 30}, "stop_id": "102N"},
+                        {"arrival": {"time": 45}, "stop_id": "103N"},
+                    ],
+                },
+            }
+        )
+    )
 
     # vehicle position updates can occur before or after the target
-    elem = feed.entity.add()
-    elem.id = "vehicle_position:1"
-    elem.vehicle.trip.trip_id = "1"
-    elem.vehicle.trip.route_id = "X"
-    elem.vehicle.position.latitude = 40.8
-    elem.vehicle.position.longitude = -73.9
-    elem.vehicle.position.bearing = 10.0
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "vehicle_position:1",
+                "vehicle": {
+                    "trip": {"trip_id": "1", "route_id": "X"},
+                    "position": {
+                        "latitude": 40.8,
+                        "longitude": -73.9,
+                        "bearing": 10.0,
+                    },
+                },
+            }
+        )
+    )
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "vehicle_position:2",
+                "vehicle": {
+                    "trip": {"trip_id": "2", "route_id": "Y"},
+                    "position": {
+                        "latitude": 42.0,
+                        "longitude": -71.0,
+                        "bearing": 20.0,
+                    },
+                },
+            }
+        )
+    )
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "vehicle_position:3",
+                "vehicle": {
+                    "trip": {"trip_id": "3", "route_id": "Y"},
+                },
+            }
+        )
+    )
 
-    elem = feed.entity.add()
-    elem.id = "vehicle_position:2"
-    elem.vehicle.trip.trip_id = "2"
-    elem.vehicle.trip.route_id = "Y"
-    elem.vehicle.position.latitude = 42.0
-    elem.vehicle.position.longitude = -71.0
-    elem.vehicle.position.bearing = 20.0
-
-    elem = feed.entity.add()
-    elem.id = "vehicle_position:3"
-    elem.vehicle.trip.trip_id = "3"
-    elem.vehicle.trip.route_id = "Y"
-
-    elem = feed.entity.add()
-    elem.id = "trip_update:2"
-    elem.trip_update.trip.trip_id = "2"
-    elem.trip_update.trip.route_id = "Y"
-    for t, s in zip([35, 51, 68], ["101N", "102N", "103N"], strict=False):
-        stu = elem.trip_update.stop_time_update.add()
-        stu.arrival.time = t
-        stu.stop_id = s
-
-    elem = feed.entity.add()
-    elem.id = "trip_update:3"
-    elem.trip_update.trip.trip_id = "3"
-    elem.trip_update.trip.route_id = "Z"
-    for t, s in zip([10, 0, 8], ["103S", "102S", "101S"], strict=False):
-        stu = elem.trip_update.stop_time_update.add()
-        stu.arrival.time = t
-        stu.stop_id = s
-
-    elem = feed.entity.add()
-    elem.id = "trip_update:4"
-    elem.trip_update.trip.trip_id = "4"
-    elem.trip_update.trip.route_id = "X"
-    for t, s in zip([31, 50, 60], ["101N", "102N", "103N"], strict=False):
-        stu = elem.trip_update.stop_time_update.add()
-        stu.arrival.time = t
-        stu.stop_id = s
-
-    elem = feed.entity.add()
-    elem.id = "alert:Z"
-    ie = elem.alert.informed_entity.add()
-    ie.route_id = "Z"
-    ap = elem.alert.active_period.add()
-    ap.start = 1
-    hd0 = elem.alert.header_text.translation.add()
-    hd0.text = "Southbound Z is not ok."
-    hd0.language = "en"
-
-    elem = feed.entity.add()
-    elem.id = "trip_update:5"
-    elem.trip_update.trip.trip_id = "5"
-    elem.trip_update.trip.route_id = "A"
-    for i, d, s in zip([1, 2, 3], [8, -8, 10], ["101N", "102N", "103N"], strict=False):
-        stu = elem.trip_update.stop_time_update.add()
-        stu.arrival.delay = d
-        stu.departure.delay = d
-        stu.stop_id = s
-        stu.stop_sequence = i
-
-    elem = feed.entity.add()
-    elem.id = "trip_update:6"
-    elem.trip_update.trip.trip_id = "6"
-    elem.trip_update.trip.route_id = "B"
-    for t, s in zip([35, 55, 65], ["101N", "102N", "104N"], strict=False):
-        stu = elem.trip_update.stop_time_update.add()
-        stu.arrival.time = t
-        stu.stop_id = s
-    # Insert a skipped stop for this trip
-    stu = elem.trip_update.stop_time_update.add()
-    stu.stop_id = "103N"
-    stu.schedule_relationship = ScheduleRelationship.SKIPPED.value
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "trip_update:2",
+                "trip_update": {
+                    "trip": {"trip_id": "2", "route_id": "Y"},
+                    "stop_time_update": [
+                        {"arrival": {"time": 35}, "stop_id": "101N"},
+                        {"arrival": {"time": 51}, "stop_id": "102N"},
+                        {"arrival": {"time": 68}, "stop_id": "103N"},
+                    ],
+                },
+            }
+        )
+    )
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "trip_update:3",
+                "trip_update": {
+                    "trip": {"trip_id": "3", "route_id": "Z"},
+                    "stop_time_update": [
+                        {"arrival": {"time": 10}, "stop_id": "103S"},
+                        {"arrival": {"time": 0}, "stop_id": "102S"},
+                        {"arrival": {"time": 8}, "stop_id": "101S"},
+                    ],
+                },
+            }
+        )
+    )
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "trip_update:4",
+                "trip_update": {
+                    "trip": {"trip_id": "4", "route_id": "X"},
+                    "stop_time_update": [
+                        {"arrival": {"time": 31}, "stop_id": "101N"},
+                        {"arrival": {"time": 50}, "stop_id": "102N"},
+                        {"arrival": {"time": 60}, "stop_id": "103N"},
+                    ],
+                },
+            }
+        )
+    )
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "alert:Z",
+                "alert": {
+                    "informed_entity": [{"route_id": "Z"}],
+                    "active_period": [{"start": 1}],
+                    "header_text": {
+                        "translation": [
+                            {
+                                "text": "Southbound Z is not ok.",
+                                "language": "en",
+                            }
+                        ]
+                    },
+                },
+            }
+        )
+    )
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "trip_update:5",
+                "trip_update": {
+                    "trip": {"trip_id": "5", "route_id": "A"},
+                    "stop_time_update": [
+                        {
+                            "arrival": {"delay": 8},
+                            "departure": {"delay": 8},
+                            "stop_id": "101N",
+                            "stop_sequence": 1,
+                        },
+                        {
+                            "arrival": {"delay": -8},
+                            "departure": {"delay": -8},
+                            "stop_id": "102N",
+                            "stop_sequence": 2,
+                        },
+                        {
+                            "arrival": {"delay": 10},
+                            "departure": {"delay": 10},
+                            "stop_id": "103N",
+                            "stop_sequence": 3,
+                        },
+                    ],
+                },
+            }
+        )
+    )
+    feed.entity.append(
+        transit_realtime.FeedEntity.from_dict(
+            {
+                "id": "trip_update:6",
+                "trip_update": {
+                    "trip": {"trip_id": "6", "route_id": "B"},
+                    "stop_time_update": [
+                        {"arrival": {"time": 35}, "stop_id": "101N"},
+                        {"arrival": {"time": 55}, "stop_id": "102N"},
+                        {"arrival": {"time": 65}, "stop_id": "104N"},
+                        {
+                            "stop_id": "103N",
+                            "schedule_relationship": (
+                                ScheduleRelationship.SKIPPED.value
+                            ),
+                        },
+                    ],
+                },
+            }
+        )
+    )
 
     print("Using Realtime Feed Stop Time Updates:")
     print(feed)
 
     with open("tests/data/realtime.pb", "wb") as fd:
-        fd.write(feed.SerializeToString())
+        fd.write(bytes(feed))
 
 
 create_static_data()

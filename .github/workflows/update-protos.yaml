@@ -1,0 +1,27 @@
+name: Update Protobufs
+
+on:
+    pull_request:
+    workflow_dispatch:
+
+jobs:
+    uv-pytest:
+        runs-on: "ubuntu-24.04"
+        steps:
+            - uses: actions/checkout@v6
+            - name: "Install uv"
+              uses: astral-sh/setup-uv@v7
+              with:
+                  version: "0.13.10"
+            - name: "Set up Python"
+              uses: actions/setup-python@v5
+              with:
+                  python-version-file: ".python-version"
+            - name: "Install the project"
+              run: uv sync --locked --all-extras --dev
+            - name: "Update Protobufs"
+              run: |
+                  source .venv/bin/activate
+                  ./hooks/gen_proto.sh
+            - name: "Check for updates required"
+              run: git diff --exit-code

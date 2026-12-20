@@ -3,11 +3,11 @@
 import time
 from typing import TYPE_CHECKING
 
-from gtfs_station_stop.feed_subject import FeedSubject
 from gtfs_station_stop.updatable import Updatable
 
 if TYPE_CHECKING:
     from gtfs_station_stop.alert import Alert
+    from gtfs_station_stop.feed_subject import FeedSubject
 
 
 class RouteStatus(Updatable):

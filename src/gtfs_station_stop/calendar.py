@@ -1,11 +1,13 @@
 """Calendar Data."""
 
-import os
 from dataclasses import dataclass, field
 from datetime import date, datetime
-from typing import NamedTuple, Self
+from typing import TYPE_CHECKING, NamedTuple, Self
 
 from gtfs_station_stop.static_dataset import GtfsStaticDataset
+
+if TYPE_CHECKING:
+    import os
 
 SERVICE_EXCEPTION_TYPE_ADDED = "1"
 SERVICE_EXCEPTION_TYPE_REMOVED = "2"

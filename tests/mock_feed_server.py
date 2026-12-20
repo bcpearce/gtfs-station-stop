@@ -1,10 +1,14 @@
 import glob
-import os
 import pathlib
-from collections.abc import Container
+from typing import TYPE_CHECKING
 
 import pytest_httpserver
-import yarl
+
+if TYPE_CHECKING:
+    import os
+    from collections.abc import Container
+
+    import yarl
 
 
 class TestServer(pytest_httpserver.HTTPServer):

@@ -3,9 +3,10 @@
 from dataclasses import dataclass
 from datetime import datetime
 from enum import StrEnum
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
-from gtfs_station_stop.vehicle import Vehicle
+if TYPE_CHECKING:
+    from gtfs_station_stop.vehicle import Vehicle
 
 
 class ArrivalSource(StrEnum):
