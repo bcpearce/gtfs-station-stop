@@ -5,13 +5,15 @@ import os
 import tempfile
 from asyncio import TaskGroup
 from dataclasses import dataclass, field
-from datetime import datetime, timedelta
+from datetime import UTC, date, datetime, time, timedelta
 from enum import Enum
+from functools import cache
 from io import BytesIO
 from os import PathLike
 from pathlib import Path
 from typing import TYPE_CHECKING, Self
 from zipfile import ZipFile
+from zoneinfo import ZoneInfo
 
 import aiofiles
 from aiohttp import ClientSession
@@ -185,14 +187,22 @@ class GtfsSchedule:
 
     def get_upcoming_arrivals(self, stop_id: str, delta: timedelta) -> list[Arrival]:
         """Get a list of scheduled arrivals from now until a time in the future."""
-        return self.get_arrivals_between_times(
-            stop_id, datetime.now(), datetime.now() + delta
-        )
+        now = datetime.now(UTC)
+        return self.get_arrivals_between_times(stop_id, now, now + delta)
 
     def get_arrivals_between_times(
         self, stop_id: str, start: datetime, end: datetime
     ) -> list[Arrival]:
-        """Get a list of scheduled arrivals."""
+        """Return arrivals in [start, end]. Naive bounds are process-local."""
+        start_ts, end_ts = start.timestamp(), end.timestamp()
+
+        @cache
+        def service_start(day: date, zone_name: str | None) -> float:
+            # GTFS time counts elapsed seconds from local noon minus 12 hours.
+            # For legacy data without agency.txt, keep the process time zone.
+            zone = ZoneInfo(zone_name) if zone_name else None
+            return datetime.combine(day, time(12), zone).timestamp() - 12 * 3600
+
         arrivals: list[Arrival] = []
         max_service_day_offset = max(
             (
@@ -203,10 +213,14 @@ class GtfsSchedule:
             ),
             default=0,
         )
-        first_service_date = start.date() - timedelta(days=max_service_day_offset)
+        # Agency noon's UTC offset is less than one day in either direction.
+        # Pad both UTC dates, including the lookback for 24+ hour arrivals.
+        service_date = datetime.fromtimestamp(start_ts, UTC).date() - timedelta(
+            days=max_service_day_offset + 1
+        )
+        last_date = datetime.fromtimestamp(end_ts, UTC).date() + timedelta(days=1)
         active_service_dates = {}
-        service_date = first_service_date
-        while service_date <= end.date():
+        while service_date <= last_date:
             active_service_dates[service_date] = {
                 service.service_id
                 for service in self.calendar.get_active_services(service_date)
@@ -219,16 +233,13 @@ class GtfsSchedule:
                 for stop_time in stop_seq.values():
                     if stop_time.stop_id != stop_id or stop_time.arrival_time is None:
                         continue
+                    arrival = stop_time.arrival_time
+                    seconds = arrival.hour * 3600 + arrival.minute * 60 + arrival.second
                     for service_date, active_services in active_service_dates.items():
                         if trip_info.service_id in active_services:
-                            at = datetime.combine(
-                                service_date, datetime.min.time()
-                            ) + timedelta(
-                                hours=stop_time.arrival_time.hour,
-                                minutes=stop_time.arrival_time.minute,
-                                seconds=stop_time.arrival_time.second,
-                            )
-                            if start <= at <= end:
+                            at = service_start(service_date, stop_time.agency_timezone)
+                            at += seconds
+                            if start_ts <= at <= end_ts:
                                 arrivals.append(
                                     Arrival(
                                         route=trip_info.route_id,

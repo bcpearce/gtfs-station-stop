@@ -6,7 +6,7 @@ import contextlib
 import time
 from collections import defaultdict
 from collections.abc import Collection, Mapping
-from datetime import datetime, timedelta
+from datetime import UTC, datetime, timedelta
 from io import BytesIO
 from typing import TYPE_CHECKING, Any
 from weakref import WeakSet
@@ -222,7 +222,7 @@ class FeedSubject:
             for entity in feed.entity
             if entity.is_set("trip_update") and entity.trip_update.trip.trip_id
         }
-        now = datetime.now()
+        now = datetime.now(UTC)
         end = now + timedelta(hours=24)
         arrivals_by_stop: list[tuple[str, Arrival]] = []
         stop_ids = [
