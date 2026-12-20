@@ -12,15 +12,13 @@ dependencies = [
   "aiohttp>=3.11.11",
   "asyncio-atexit>=1.0.1",
   "betterproto2>=0.10.0",
-  "coverage-badge>=1.1.2",
-  "protobuf!=6.31.0",
   "requests>=2.32.3",
 ]
 description = "Package for reading and organizing GTFS data for a given station stop."
 load-plugins = "pylint_protobuf"
 name = "gtfs_station_stop"
 readme = "README.md"
-requires-python = ">=3.13.2"
+requires-python = ">=3.14.2"
 version = "0.12.0"
 
 [project.urls]
@@ -48,7 +46,7 @@ dev = [
 ]
 # used to check for compatibility with homeassistant
 homeassistant = [
-  "homeassistant>=2025.7.0",
+  "homeassistant>=2026.12.0",
 ]
 
 [build-system]
