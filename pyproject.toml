@@ -11,7 +11,8 @@ dependencies = [
   "aiofiles>=24.1.0",
   "aiohttp>=3.11.11",
   "asyncio-atexit>=1.0.1",
-  "gtfs-realtime-bindings>=3.0.0",
+  "betterproto2>=0.10.0",
+  "coverage-badge>=1.1.2",
   "protobuf!=6.31.0",
   "requests>=2.32.3",
 ]
@@ -20,7 +21,7 @@ load-plugins = "pylint_protobuf"
 name = "gtfs_station_stop"
 readme = "README.md"
 requires-python = ">=3.13.2"
-version = "0.11.11"
+version = "0.11.12"
 
 [project.urls]
 Homepage = "https://github.com/bcpearce/gtfs-station-stop"
@@ -42,6 +43,8 @@ dev = [
   "syrupy>=4.9.1",
   "python-dotenv>=1.1.0",
   "pylint-protobuf>=0.22.0",
+  "grpcio-tools>=1.86.1",
+  "betterproto2-compiler>=0.10.1",
 ]
 # used to check for compatibility with homeassistant
 homeassistant = [
@@ -50,10 +53,14 @@ homeassistant = [
 
 [build-system]
 build-backend = "hatchling.build"
-requires = ["hatchling"]
+requires = [
+  "hatchling",
+  "grpcio-tools>=1.86.1",
+]
 
 [tool.ruff]
 line-length = 88
+extend-exclude = ["src/gtfs_station_stop/proto/**"]
 
 [tool.ruff.lint]
 select = [

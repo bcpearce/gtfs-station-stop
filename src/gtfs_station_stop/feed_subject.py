@@ -7,21 +7,30 @@ import time
 from collections import defaultdict
 from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
+from io import BytesIO
 from typing import Any
 from weakref import WeakSet
 
+import betterproto2
 import requests
 from aiohttp import ClientSession, ClientTimeout
-from google.transit import gtfs_realtime_pb2
 
 from gtfs_station_stop import helpers
 from gtfs_station_stop.alert import Alert
 from gtfs_station_stop.arrival import Arrival, ArrivalSource
+from gtfs_station_stop.proto import transit_realtime
 from gtfs_station_stop.schedule import GtfsSchedule, ScheduleRelationship
 from gtfs_station_stop.updatable import Updatable
 from gtfs_station_stop.vehicle import Vehicle, from_vehicle_position_message
 
 ScheduledArrivalLimit = int | Mapping[str, int]
+
+
+def _get_nyct_alert_type(alert: transit_realtime.Alert) -> str | None:
+    for field in betterproto2.load_fields(BytesIO(alert._unknown_fields)):
+        if field.number == 1001 and field.wire_type == betterproto2.WIRE_LEN_DELIM:
+            return transit_realtime.MercuryAlert.parse(field.value).alert_type
+    return None
 
 
 class FeedSubject:
@@ -141,14 +150,12 @@ class FeedSubject:
             return req.content
         req.raise_for_status()
 
-    def _get_gtfs_feed(self) -> gtfs_realtime_pb2.FeedMessage:
+    def _get_gtfs_feed(self) -> transit_realtime.FeedMessage:
         def load_feed_data(_subject, _uri):
-            uri_feed = gtfs_realtime_pb2.FeedMessage()
-            uri_feed.ParseFromString(_subject._request_gtfs_feed(_uri))
-            return uri_feed
+            return transit_realtime.FeedMessage.parse(_subject._request_gtfs_feed(_uri))
 
         # This is horrifically slow sequentially
-        feed = gtfs_realtime_pb2.FeedMessage()
+        feed = transit_realtime.FeedMessage()
         with concurrent.futures.ThreadPoolExecutor(
             max_workers=len(self.realtime_feed_uris) | 1
         ) as executor:
@@ -157,7 +164,7 @@ class FeedSubject:
                 for uri in self.realtime_feed_uris
             ]
             for fut in concurrent.futures.as_completed(futs):
-                feed.MergeFrom(fut.result())
+                feed.entity.extend(fut.result().entity)
 
         return feed
 
@@ -172,26 +179,25 @@ class FeedSubject:
 
     async def _async_get_gtfs_feed(
         self, session: ClientSession
-    ) -> gtfs_realtime_pb2.FeedMessage:
+    ) -> transit_realtime.FeedMessage:
         async def async_merge_feed(
-            merge_into_feed: gtfs_realtime_pb2.FeedMessage,
-            merge_from_feed: gtfs_realtime_pb2.FeedMessage,
+            merge_into_feed: transit_realtime.FeedMessage,
+            merge_from_feed: transit_realtime.FeedMessage,
         ):
-            merge_into_feed.MergeFrom(merge_from_feed)
+            merge_into_feed.entity.extend(merge_from_feed.entity)
 
         async def async_load_feed_data(
             _subject,
             _uri,
-            main_feed: gtfs_realtime_pb2.FeedMessage,
+            main_feed: transit_realtime.FeedMessage,
             task_group: asyncio.TaskGroup,
         ):
-            uri_feed = gtfs_realtime_pb2.FeedMessage()
-            uri_feed.ParseFromString(
+            uri_feed = transit_realtime.FeedMessage.parse(
                 await _subject._async_request_gtfs_feed(session, _uri)
             )
             task_group.create_task(async_merge_feed(main_feed, uri_feed))
 
-        feed = gtfs_realtime_pb2.FeedMessage()
+        feed = transit_realtime.FeedMessage()
         async with asyncio.TaskGroup() as tg:
             for uri in self.realtime_feed_uris:
                 if self.delay_between_api_calls:
@@ -200,7 +206,7 @@ class FeedSubject:
         return feed
 
     def _get_scheduled_arrivals(
-        self, feed: gtfs_realtime_pb2.FeedMessage
+        self, feed: transit_realtime.FeedMessage
     ) -> list[tuple[str, Arrival]]:
         if self.schedule is None:
             return []
@@ -212,7 +218,7 @@ class FeedSubject:
         realtime_trip_ids = {
             entity.trip_update.trip.trip_id
             for entity in feed.entity
-            if entity.HasField("trip_update") and entity.trip_update.trip.trip_id
+            if entity.is_set("trip_update") and entity.trip_update.trip.trip_id
         }
         now = datetime.now()
         end = now + timedelta(hours=24)
@@ -264,6 +270,8 @@ class FeedSubject:
         if current_time is None:
             current_time = time.time()
         for stu in trip_update.stop_time_update:
+            if not stu.is_set("arrival") or not stu.arrival.is_set("time"):
+                continue
             delta = abs(current_time - stu.arrival.time)
             if delta < max_allowed_seconds and (
                 current_pos is None
@@ -274,18 +282,18 @@ class FeedSubject:
             return current_pos.stop_id
         return None
 
-    def _notify_updates(self, feed: gtfs_realtime_pb2.FeedMessage):
+    def _notify_updates(self, feed: transit_realtime.FeedMessage):
         vehicles: dict[str, Vehicle] = {
             vehicle.trip_id: vehicle
             for vehicle in [
                 from_vehicle_position_message(e.vehicle)
                 for e in feed.entity
-                if e.HasField("vehicle") and e.vehicle.HasField("position")
+                if e.is_set("vehicle") and e.vehicle.is_set("position")
             ]
         }
 
         for e in feed.entity:
-            if e.HasField("trip_update"):
+            if e.is_set("trip_update"):
                 tu = e.trip_update
                 current_station = self._get_current_trip_position(tu)
                 destination = None
@@ -307,16 +315,20 @@ class FeedSubject:
                         arrival = Arrival(
                             route=tu.trip.route_id,
                             trip=tu.trip.trip_id,
-                            time=stu.arrival.time if "time" in stu.arrival else None,
-                            delay=stu.arrival.delay if "delay" in stu.arrival else None,
+                            time=stu.arrival.time
+                            if stu.arrival.is_set("time")
+                            else None,
+                            delay=stu.arrival.delay
+                            if stu.arrival.is_set("delay")
+                            else None,
                             departure_time=stu.departure.time
-                            if "time" in stu.departure
+                            if stu.is_set("departure") and stu.departure.is_set("time")
                             else None,
                             departure_delay=stu.departure.delay
-                            if "delay" in stu.departure
+                            if stu.is_set("departure") and stu.departure.is_set("delay")
                             else None,
                             stop_sequence=stu.stop_sequence
-                            if "stop_sequence" in stu
+                            if stu.is_set("stop_sequence")
                             else None,
                             current_station=current_station,
                             destination=destination,
@@ -325,17 +337,26 @@ class FeedSubject:
                         )
                         sub.arrivals.append(arrival)
 
-            if e.HasField("alert"):
+            if e.is_set("alert"):
                 al = e.alert
                 ends_at = helpers.is_none_or_ends_at(al)
                 if ends_at is not None:
                     for ie in (ie for ie in al.informed_entity):
-                        hdr = al.header_text.translation
-                        dsc = al.description_text.translation
+                        hdr = (
+                            al.header_text.translation
+                            if al.is_set("header_text")
+                            else []
+                        )
+                        dsc = (
+                            al.description_text.translation
+                            if al.is_set("description_text")
+                            else []
+                        )
                         alert = Alert(
                             ends_at=ends_at,
                             header_text={h.language: h.text for h in hdr},
                             description_text={d.language: d.text for d in dsc},
+                            nyct_alert_type=_get_nyct_alert_type(al),
                         )
                         for sub in (
                             sub
@@ -358,7 +379,7 @@ class FeedSubject:
             for sub in subs:
                 sub.begin_update(timestamp)
 
-    def _reset_and_notify(self, feed: gtfs_realtime_pb2.FeedMessage) -> None:
+    def _reset_and_notify(self, feed: transit_realtime.FeedMessage) -> None:
         self._reset_subscribers()
         self._notify_updates(feed)
 
@@ -369,7 +390,7 @@ class FeedSubject:
     async def async_update(self, session: ClientSession | None = None) -> None:
         """Asynchronous update of all feeds and subscribers."""
 
-        feed: gtfs_realtime_pb2.FeedMessage | None = None
+        feed: transit_realtime.FeedMessage | None = None
         if session is None:
             # create the session context manager if not injected
             async with ClientSession() as _session:

@@ -1,30 +1,21 @@
 import datetime
 
 import pytest
-from google.transit.gtfs_realtime_pb2 import FeedEntity
 
 from gtfs_station_stop import helpers
+from gtfs_station_stop.proto import transit_realtime
 
 
 @pytest.fixture
 def active_period_alert():
-    # TODO update feed entity to insert time range intervals
-    fe = FeedEntity()
-
-    ap = fe.alert.active_period.add()
-    ap.start = 100
-    ap.end = 120
-
-    ap = fe.alert.active_period.add()
-    ap.start = 150
-    ap.end = 200
-
-    ap = fe.alert.active_period.add()
-    ap.start = 400
-
-    ap = fe.alert.active_period.add()
-    ap.end = 50
-    return fe.alert
+    return transit_realtime.Alert(
+        active_period=[
+            transit_realtime.TimeRange(start=100, end=120),
+            transit_realtime.TimeRange(start=150, end=200),
+            transit_realtime.TimeRange(start=400),
+            transit_realtime.TimeRange(end=50),
+        ]
+    )
 
 
 def test_return_none_if_not_active(active_period_alert):

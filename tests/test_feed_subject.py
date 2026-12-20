@@ -1,12 +1,13 @@
 import math
 from datetime import datetime, timedelta
 
+import betterproto2
 import pytest
 from aiohttp import ClientSession
-from google.transit import gtfs_realtime_pb2
 
 from gtfs_station_stop.arrival import Arrival, ArrivalSource
 from gtfs_station_stop.feed_subject import FeedSubject
+from gtfs_station_stop.proto import transit_realtime
 from gtfs_station_stop.station_stop import StationStop
 
 
@@ -28,6 +29,43 @@ def test_init_FeedSubject():
         ["http://feed_1", "http://feed_2", "http://feed_2", "http://feed_3"]
     )
     assert len(fs.realtime_feed_uris) == 3
+
+
+def test_nyct_alert_type():
+    mercury_alert = transit_realtime.MercuryAlert(alert_type="Service Change")
+    payload = bytes(mercury_alert)
+    extension = (
+        betterproto2.encode_varint((1001 << 3) | 2)
+        + betterproto2.encode_varint(len(payload))
+        + payload
+    )
+    alert = transit_realtime.Alert(
+        active_period=[transit_realtime.TimeRange(start=1)],
+        informed_entity=[transit_realtime.EntitySelector(stop_id="101N")],
+        header_text=transit_realtime.TranslatedString(
+            translation=[
+                transit_realtime.TranslatedStringTranslation(
+                    text="Service change", language="en"
+                )
+            ]
+        ),
+    )
+    alert._unknown_fields = extension
+
+    feed = transit_realtime.FeedMessage(
+        entity=[
+            transit_realtime.FeedEntity(
+                id="alert",
+                alert=alert,
+            )
+        ]
+    )
+    fs = FeedSubject([])
+    station_stop = StationStop("101N", fs)
+
+    fs._notify_updates(feed)
+
+    assert station_stop.alerts[0].nyct_alert_type == "Service Change"
 
 
 @pytest.mark.parametrize("async_mode", [False, True])
@@ -132,13 +170,25 @@ def test_scheduled_arrival_limits_and_realtime_deduplication():
         StationStop("104N", fs),
     ]
 
-    feed = gtfs_realtime_pb2.FeedMessage()
-    realtime_entity = feed.entity.add(id="realtime")
-    realtime_entity.trip_update.trip.trip_id = "realtime-trip"
-    realtime_entity.trip_update.trip.route_id = "R"
-    realtime_stop_update = realtime_entity.trip_update.stop_time_update.add()
-    realtime_stop_update.stop_id = "101N"
-    realtime_stop_update.arrival.time = int(now + 60)
+    feed = transit_realtime.FeedMessage()
+    feed.entity.append(
+        transit_realtime.FeedEntity(
+            id="realtime",
+            trip_update=transit_realtime.TripUpdate(
+                trip=transit_realtime.TripDescriptor(
+                    trip_id="realtime-trip", route_id="R"
+                ),
+                stop_time_update=[
+                    transit_realtime.TripUpdateStopTimeUpdate(
+                        stop_id="101N",
+                        arrival=transit_realtime.TripUpdateStopTimeEvent(
+                            time=int(now + 60)
+                        ),
+                    )
+                ],
+            ),
+        )
+    )
     fs._notify_updates(feed)
 
     scheduled_trip_ids = {

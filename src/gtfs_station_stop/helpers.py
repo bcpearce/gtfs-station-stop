@@ -13,7 +13,8 @@ from urllib.parse import urlparse
 from zipfile import ZipFile
 
 import requests
-from google.transit import gtfs_realtime_pb2
+
+from gtfs_station_stop.proto import transit_realtime
 
 
 class GtfsDialect(csv.excel):
@@ -23,7 +24,7 @@ class GtfsDialect(csv.excel):
 
 
 def is_none_or_ends_at(
-    alert: gtfs_realtime_pb2.FeedEntity, at_time: float | dt | None = None
+    alert: transit_realtime.Alert, at_time: float | dt | None = None
 ):
     """Returns the 'ends at' time, else returns None if not active."""
     if at_time is None:
@@ -34,12 +35,10 @@ def is_none_or_ends_at(
 
     for time_range in alert.active_period:
         start: dt = (
-            dt.fromtimestamp(time_range.start)
-            if time_range.HasField("start")
-            else dt.min
+            dt.fromtimestamp(time_range.start) if time_range.is_set("start") else dt.min
         )
         end: dt = (
-            dt.fromtimestamp(time_range.end) if time_range.HasField("end") else dt.max
+            dt.fromtimestamp(time_range.end) if time_range.is_set("end") else dt.max
         )
         if start <= at_time <= end:
             return end

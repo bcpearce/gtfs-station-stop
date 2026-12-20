@@ -180,3 +180,6 @@ tests/data/*.zip
 
 # Cache files
 gtfs_static_cache/
+
+# Protobuf builds
+src/gtfs_station_stop/proto/*.proto

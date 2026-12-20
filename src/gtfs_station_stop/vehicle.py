@@ -2,7 +2,7 @@
 
 from dataclasses import dataclass
 
-from google.transit import gtfs_realtime_pb2
+from gtfs_station_stop.proto import transit_realtime
 
 
 @dataclass(kw_only=True)
@@ -18,7 +18,7 @@ class Vehicle:
 
 
 def from_vehicle_position_message(
-    feed_entity: gtfs_realtime_pb2.FeedEntity,
+    feed_entity: transit_realtime.VehiclePosition,
 ) -> Vehicle:
     """Create from Feed Message"""
     return Vehicle(
