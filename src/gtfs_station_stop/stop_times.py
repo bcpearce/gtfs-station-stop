@@ -4,7 +4,7 @@ from dataclasses import dataclass, field
 from enum import Enum
 from typing import TYPE_CHECKING, Self
 
-from .helpers import get_as_number
+from .helpers import get_as_number, get_gtfs_zip_data
 from .static_dataset import GtfsStaticDataset
 
 if TYPE_CHECKING:
@@ -71,6 +71,7 @@ class StopTime:
 
     def __init__(self, stop_times_data_dict: dict) -> None:
         self.trip_id = stop_times_data_dict["trip_id"]
+        self.agency_timezone: str | None = None
 
         self.arrival_time: GtfsArrivalDepartureTime | None = None
         if (arrival_time_str := stop_times_data_dict.get("arrival_time")) not in {
@@ -134,9 +135,13 @@ class StopTimesDataset(GtfsStaticDataset):
         super().__init__(*gtfs_files, **kwargs)
 
     def add_gtfs_data(self, zip_filelike) -> None:
-        for line in self._get_gtfs_record_iter(zip_filelike, "stop_times.txt"):
+        data = get_gtfs_zip_data(zip_filelike, **self.kwargs)
+        # All agencies in one feed share a time zone, but feeds may differ.
+        agency = next(self._get_gtfs_record_iter(data, "agency.txt"), {})
+        for line in self._get_gtfs_record_iter(data, "stop_times.txt"):
             if line.get("stop_id") in (self.stops_filter or set()):
                 stop_time = StopTime(line)
+                stop_time.agency_timezone = agency.get("agency_timezone")
                 self.stop_times.setdefault(stop_time.trip_id, {})[
                     stop_time.stop_sequence
                 ] = stop_time

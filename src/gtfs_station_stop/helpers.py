@@ -70,10 +70,8 @@ def is_url(url: str | os.PathLike):
         return False
 
 
-def gtfs_record_iter(
-    zip_filelike, target_txt: str, **kwargs
-) -> Generator[dict[Any, Any] | None]:
-    """Generates a line from a given GTFS table. Can handle local files or URLs."""
+def get_gtfs_zip_data(zip_filelike, **kwargs):
+    """Resolve a URL once when reading multiple tables from the same feed."""
 
     zip_data = zip_filelike
     # If the data is a url, make the request for the file resource.
@@ -87,7 +85,14 @@ def gtfs_record_iter(
         else:
             raise ConnectionRefusedError
 
-    with ZipFile(zip_data, "r") as z:
+    return zip_data
+
+
+def gtfs_record_iter(
+    zip_filelike, target_txt: str, **kwargs
+) -> Generator[dict[Any, Any] | None]:
+    """Generates a line from a given GTFS table. Can handle local files or URLs."""
+    with ZipFile(get_gtfs_zip_data(zip_filelike, **kwargs), "r") as z:
         # Find the *.txt file
         first_or_none: str | None = next(
             (name for name in z.namelist() if name == target_txt), None
