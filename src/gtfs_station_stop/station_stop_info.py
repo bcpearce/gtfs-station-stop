@@ -1,12 +1,14 @@
 """Station Stop Info"""
 
-import os
-from collections.abc import Iterable
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any, Self
+from typing import TYPE_CHECKING, Any, Self
 
 from gtfs_station_stop.static_dataset import GtfsStaticDataset
+
+if TYPE_CHECKING:
+    import os
+    from collections.abc import Iterable
 
 
 class LocationType(Enum):

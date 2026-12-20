@@ -1,8 +1,10 @@
 """Representation of a Vehicle from vehicle positions update"""
 
 from dataclasses import dataclass
+from typing import TYPE_CHECKING
 
-from gtfs_station_stop.proto import transit_realtime
+if TYPE_CHECKING:
+    from gtfs_station_stop.proto import transit_realtime
 
 
 @dataclass(kw_only=True)

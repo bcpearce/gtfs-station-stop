@@ -2,19 +2,21 @@
 
 import csv
 import io
-import os
 import time
-from collections.abc import Generator
 from datetime import datetime as dt
 from io import BytesIO
-from numbers import Number
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from urllib.parse import urlparse
 from zipfile import ZipFile
 
 import requests
 
-from gtfs_station_stop.proto import transit_realtime
+if TYPE_CHECKING:
+    import os
+    from collections.abc import Generator
+    from numbers import Number
+
+    from gtfs_station_stop.proto import transit_realtime
 
 
 class GtfsDialect(csv.excel):
@@ -64,7 +66,7 @@ def is_url(url: str | os.PathLike):
     try:
         result = urlparse(str(url))
         return all([result.scheme, result.netloc])
-    except (ValueError, AttributeError):
+    except ValueError, AttributeError:
         return False
 
 

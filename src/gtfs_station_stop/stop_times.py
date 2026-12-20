@@ -1,12 +1,14 @@
 """Stop Times Dataset."""
 
-import os
 from dataclasses import dataclass, field
 from enum import Enum
-from typing import Self
+from typing import TYPE_CHECKING, Self
 
 from .helpers import get_as_number
 from .static_dataset import GtfsStaticDataset
+
+if TYPE_CHECKING:
+    import os
 
 
 class PickupType(Enum):

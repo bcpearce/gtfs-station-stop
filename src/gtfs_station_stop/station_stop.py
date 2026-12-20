@@ -5,13 +5,13 @@ import time
 from copy import copy
 from typing import TYPE_CHECKING
 
-from gtfs_station_stop.arrival import Arrival
-from gtfs_station_stop.feed_subject import FeedSubject
-from gtfs_station_stop.stop_times import StopTimesDataset
 from gtfs_station_stop.updatable import Updatable
 
 if TYPE_CHECKING:
     from gtfs_station_stop.alert import Alert
+    from gtfs_station_stop.arrival import Arrival
+    from gtfs_station_stop.feed_subject import FeedSubject
+    from gtfs_station_stop.stop_times import StopTimesDataset
 
 
 class StationStop(Updatable):

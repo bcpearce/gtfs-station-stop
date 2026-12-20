@@ -10,12 +10,11 @@ from enum import Enum
 from io import BytesIO
 from os import PathLike
 from pathlib import Path
-from typing import Self
+from typing import TYPE_CHECKING, Self
 from zipfile import ZipFile
 
 import aiofiles
 from aiohttp import ClientSession
-from yarl import URL
 
 from gtfs_station_stop.arrival import Arrival, ArrivalSource
 from gtfs_station_stop.calendar import Calendar
@@ -28,6 +27,9 @@ from gtfs_station_stop.static_dataset import (
 from gtfs_station_stop.station_stop_info import StationStopInfo, StationStopInfoDataset
 from gtfs_station_stop.stop_times import StopTimesDataset
 from gtfs_station_stop.trip_info import TripInfo, TripInfoDataset
+
+if TYPE_CHECKING:
+    from yarl import URL
 
 DEFAULT_CHUNK_SIZE = 65536
 

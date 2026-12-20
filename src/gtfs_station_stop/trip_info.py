@@ -1,13 +1,15 @@
 """Trip Info."""
 
-import os
-from collections.abc import Iterable
 from dataclasses import dataclass
 from datetime import date, datetime
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from gtfs_station_stop.calendar import Calendar
 from gtfs_station_stop.static_dataset import GtfsStaticDataset
+
+if TYPE_CHECKING:
+    import os
+    from collections.abc import Iterable
 
 
 class TripInfo:

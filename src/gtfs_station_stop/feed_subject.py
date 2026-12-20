@@ -8,7 +8,7 @@ from collections import defaultdict
 from collections.abc import Collection, Mapping
 from datetime import datetime, timedelta
 from io import BytesIO
-from typing import Any
+from typing import TYPE_CHECKING, Any
 from weakref import WeakSet
 
 import betterproto2
@@ -20,8 +20,10 @@ from gtfs_station_stop.alert import Alert
 from gtfs_station_stop.arrival import Arrival, ArrivalSource
 from gtfs_station_stop.proto import transit_realtime
 from gtfs_station_stop.schedule import GtfsSchedule, ScheduleRelationship
-from gtfs_station_stop.updatable import Updatable
 from gtfs_station_stop.vehicle import Vehicle, from_vehicle_position_message
+
+if TYPE_CHECKING:
+    from gtfs_station_stop.updatable import Updatable
 
 ScheduledArrivalLimit = int | Mapping[str, int]
 

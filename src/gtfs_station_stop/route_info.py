@@ -1,9 +1,11 @@
-import os
 from dataclasses import dataclass
 from enum import Enum
-from typing import Any
+from typing import TYPE_CHECKING, Any
 
 from gtfs_station_stop.static_dataset import GtfsStaticDataset
+
+if TYPE_CHECKING:
+    import os
 
 
 class RouteType(Enum):
